@@ -133,10 +133,11 @@ fun SettingsConnectionOptionsScreen() {
 			sessionManager.refreshClient()
 			exoStateHolder.reloadNetworkDataSource()
 		} else {
-			val host = configuredServerHost
+			val currentServerUri = Uri.parse(sessionManager.instanceUrl)
+			val host = currentServerUri.host
 			val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
 			when {
-				!isHttpsServer || host == null -> {
+				!currentServerUri.scheme.equals("https", ignoreCase = true) || host == null -> {
 					snackBarManager.notify(R.string.notice_tls_override_https_only)
 				}
 
