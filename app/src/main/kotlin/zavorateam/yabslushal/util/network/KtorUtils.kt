@@ -22,6 +22,7 @@ import java.net.Socket
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
@@ -133,7 +134,15 @@ private class HostScopedTrustManager(
 
 	override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String, socket: Socket) {
 		val peerHost = (socket as? SSLSocket)?.handshakeSession?.peerHost
-		if (overrideManager.isEnabledFor(peerHost)) return
+		val leafCertificate = chain.firstOrNull()
+		if (leafCertificate != null) {
+			when (overrideManager.evaluateCertificate(peerHost, leafCertificate)) {
+				TlsOverrideManager.CertificateDecision.ACCEPT_PINNED_CERTIFICATE -> return
+				TlsOverrideManager.CertificateDecision.REJECT_CHANGED_CERTIFICATE ->
+					throw CertificateException("The pinned server certificate has changed")
+				TlsOverrideManager.CertificateDecision.USE_SYSTEM_TRUST -> Unit
+			}
+		}
 
 		if (delegate is X509ExtendedTrustManager) {
 			delegate.checkServerTrusted(chain, authType, socket)
@@ -151,7 +160,15 @@ private class HostScopedTrustManager(
 	}
 
 	override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String, engine: SSLEngine) {
-		if (overrideManager.isEnabledFor(engine.peerHost)) return
+		val leafCertificate = chain.firstOrNull()
+		if (leafCertificate != null) {
+			when (overrideManager.evaluateCertificate(engine.peerHost, leafCertificate)) {
+				TlsOverrideManager.CertificateDecision.ACCEPT_PINNED_CERTIFICATE -> return
+				TlsOverrideManager.CertificateDecision.REJECT_CHANGED_CERTIFICATE ->
+					throw CertificateException("The pinned server certificate has changed")
+				TlsOverrideManager.CertificateDecision.USE_SYSTEM_TRUST -> Unit
+			}
+		}
 
 		if (delegate is X509ExtendedTrustManager) {
 			delegate.checkServerTrusted(chain, authType, engine)

@@ -75,6 +75,8 @@ fun SettingsConnectionOptionsScreen() {
 	val activity = context.findFragmentActivity()
 
 	val activeTlsHost by tlsOverrideManager.enabledHost.collectAsStateWithLifecycle()
+	val tlsCertificateFingerprint by tlsOverrideManager.certificateFingerprint.collectAsStateWithLifecycle()
+	val tlsCertificateSubject by tlsOverrideManager.certificateSubject.collectAsStateWithLifecycle()
 	val configuredServerUri = Uri.parse(sessionManager.instanceUrl)
 	val configuredServerHost = configuredServerUri.host
 	val isHttpsServer = configuredServerUri.scheme.equals("https", ignoreCase = true) &&
@@ -303,7 +305,22 @@ fun SettingsConnectionOptionsScreen() {
 							count = 3
 						),
 						content = { Text(stringResource(R.string.option_ignore_ssl_certificates)) },
-						supportingContent = { Text(stringResource(R.string.subtitle_ignore_ssl_certificates)) }
+						supportingContent = {
+							val fingerprint = tlsCertificateFingerprint
+							if (tlsOverrideEnabled && fingerprint != null) {
+								Text(
+									stringResource(
+										R.string.subtitle_tls_override_pinned,
+										tlsCertificateSubject.orEmpty(),
+										fingerprint
+									)
+								)
+							} else if (tlsOverrideEnabled) {
+								Text(stringResource(R.string.subtitle_tls_override_waiting))
+							} else {
+								Text(stringResource(R.string.subtitle_ignore_ssl_certificates))
+							}
+						}
 					)
 				}
 			}

@@ -6,6 +6,7 @@
 
 package zavorateam.yabslushal.util.network
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,11 +32,45 @@ class TlsOverrideManagerTest {
 	}
 
 	@Test
-	fun clearingOverrideDisablesIt() {
+	fun firstCertificateIsPinnedAndChangedCertificateIsRejected() {
 		manager.enableFor("music.example.com")
+
+		assertEquals(
+			TlsOverrideManager.CertificateDecision.ACCEPT_PINNED_CERTIFICATE,
+			manager.evaluateFingerprint("music.example.com", "AA:BB", "CN=Music")
+		)
+		assertEquals(
+			TlsOverrideManager.CertificateDecision.ACCEPT_PINNED_CERTIFICATE,
+			manager.evaluateFingerprint("music.example.com", "AA:BB", "CN=Music")
+		)
+		assertEquals(
+			TlsOverrideManager.CertificateDecision.REJECT_CHANGED_CERTIFICATE,
+			manager.evaluateFingerprint("music.example.com", "CC:DD", "CN=Attacker")
+		)
+		assertEquals("AA:BB", manager.certificateFingerprint.value)
+		assertEquals("CN=Music", manager.certificateSubject.value)
+	}
+
+	@Test
+	fun certificateCannotBePinnedForAnotherHostname() {
+		manager.enableFor("music.example.com")
+
+		assertEquals(
+			TlsOverrideManager.CertificateDecision.USE_SYSTEM_TRUST,
+			manager.evaluateFingerprint("other.example.com", "AA:BB", "CN=Music")
+		)
+		assertEquals(null, manager.certificateFingerprint.value)
+	}
+
+	@Test
+	fun clearingOverrideDisablesItAndForgetsPinnedCertificate() {
+		manager.enableFor("music.example.com")
+		manager.evaluateFingerprint("music.example.com", "AA:BB", "CN=Music")
 		manager.clear()
 
 		assertFalse(manager.isEnabledFor("music.example.com"))
+		assertEquals(null, manager.certificateFingerprint.value)
+		assertEquals(null, manager.certificateSubject.value)
 	}
 
 	@Test(expected = IllegalArgumentException::class)

@@ -193,6 +193,8 @@
 	<string name="option_download_storage_external">SD card</string>
 	<string name="option_confirm_download_deletion">Confirm download deletion</string>
 	<string name="option_custom_headers">Custom headers</string>
+	<string name="subtitle_tls_override_waiting">Waiting for the first HTTPS response; its certificate will be pinned for this foreground session.</string>
+	<string name="subtitle_tls_override_pinned">Pinned certificate: %1$s. SHA-256: %2$s. A changed certificate will be rejected.</string>
 	<string name="dialog_tls_override_title">Allow an untrusted TLS certificate?</string>
 	<string name="dialog_tls_override_message">Confirm with your device PIN, pattern or password to trust certificates for this server until the app leaves the foreground.</string>
 	<string name="notice_tls_override_enabled">Temporary TLS exception enabled for this server</string>

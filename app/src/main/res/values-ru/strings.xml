@@ -223,6 +223,8 @@
     <string name="option_pending_actions">Очередь скачивания</string>
     <string name="option_downloaded_songs">Скачанные треки</string>
     <string name="option_custom_headers">Пользовательские заголовки</string>
+    <string name="subtitle_tls_override_waiting">Ожидается первый HTTPS-ответ; его сертификат будет закреплён до выхода приложения из активного режима.</string>
+    <string name="subtitle_tls_override_pinned">Закреплён сертификат: %1$s. SHA-256: %2$s. При смене сертификата подключение будет отклонено.</string>
     <string name="dialog_tls_override_title">Разрешить недоверенный TLS-сертификат?</string>
     <string name="dialog_tls_override_message">Подтвердите действие PIN-кодом, графическим ключом или паролем устройства. Исключение действует для этого сервера, пока приложение открыто.</string>
     <string name="notice_tls_override_enabled">Временное TLS-исключение включено для этого сервера</string>
