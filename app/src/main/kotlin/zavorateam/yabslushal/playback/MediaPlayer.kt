@@ -92,7 +92,10 @@ class MediaPlayer(
 	 */
 	fun playbackIndicator(songId: String): Flow<Pair<Boolean, Boolean>> =
 		uiState
-			.map { state -> (state.currentSong?.id == songId) to !state.isPaused }
+			.map { state ->
+				val isCurrentSong = state.currentSong?.id == songId
+				isCurrentSong to (isCurrentSong && !state.isPaused)
+			}
 			.distinctUntilChanged()
 	val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 	private val scope = CoroutineScope(Dispatchers.Main)
