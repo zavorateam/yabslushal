@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Build
 import android.app.KeyguardManager
@@ -71,7 +72,7 @@ fun SettingsConnectionOptionsScreen() {
 	val tlsOverrideManager = koinInject<TlsOverrideManager>()
 	val snackBarManager = koinInject<SnackBarManager>()
 	val context = LocalContext.current
-	val activity = context as? FragmentActivity
+	val activity = context.findFragmentActivity()
 
 	val activeTlsHost by tlsOverrideManager.enabledHost.collectAsStateWithLifecycle()
 	val configuredServerUri = Uri.parse(sessionManager.instanceUrl)
@@ -308,4 +309,10 @@ fun SettingsConnectionOptionsScreen() {
 			}
 		}
 	}
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+	is FragmentActivity -> this
+	is ContextWrapper -> baseContext.findFragmentActivity()
+	else -> null
 }
