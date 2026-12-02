@@ -60,6 +60,9 @@ interface PlaylistDao {
 	@Query("DELETE FROM PlaylistEntity")
 	suspend fun clearAllPlaylists()
 
+	@Query("DELETE FROM PlaylistEntity WHERE playlistId IN (:ids)")
+	suspend fun deletePlaylists(ids: List<String>)
+
 	@Query("SELECT playlistId FROM PlaylistEntity")
 	suspend fun getAllPlaylistIds(): List<String>
 
@@ -69,11 +72,15 @@ interface PlaylistDao {
 
 	@Transaction
 	suspend fun deleteObsoletePlaylists(remoteIds: Set<String>) {
-		getAllPlaylistIds().forEach { localId ->
-			if (localId !in remoteIds) {
-				Logger.w("PlaylistDao", "playlist $localId no longer exists remotely")
-				deletePlaylist(localId)
-			}
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("PlaylistDao", "Ignoring empty remote playlist snapshot; preserving local data")
+			return
+		}
+
+		val obsoleteIds = getAllPlaylistIds().filterNot(remoteIds::contains)
+		if (obsoleteIds.isNotEmpty()) {
+			Logger.w("PlaylistDao", "Removing ${obsoleteIds.size} obsolete playlists")
+			obsoleteIds.chunked(500).forEach { deletePlaylists(it) }
 		}
 	}
 }

@@ -30,16 +30,23 @@ interface RadioDao {
 	@Query("DELETE FROM RadioEntity")
 	suspend fun clearAllRadios()
 
+	@Query("DELETE FROM RadioEntity WHERE radioId IN (:ids)")
+	suspend fun deleteRadios(ids: List<String>)
+
 	@Query("SELECT radioId FROM RadioEntity")
 	suspend fun getAllRadioIds(): List<String>
 
 	@Transaction
 	suspend fun deleteObsoleteRadios(remoteIds: Set<String>) {
-		getAllRadioIds().forEach { localId ->
-			if (localId !in remoteIds) {
-				Logger.w("RadioDao", "Radio $localId no longer exists remotely")
-				deleteRadio(localId)
-			}
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("RadioDao", "Ignoring empty remote radio snapshot; preserving local data")
+			return
+		}
+
+		val obsoleteIds = getAllRadioIds().filterNot(remoteIds::contains)
+		if (obsoleteIds.isNotEmpty()) {
+			Logger.w("RadioDao", "Removing ${obsoleteIds.size} obsolete radios")
+			obsoleteIds.chunked(500).forEach { deleteRadios(it) }
 		}
 	}
 }

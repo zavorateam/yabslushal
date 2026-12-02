@@ -52,6 +52,11 @@ import com.russhwolf.settings.Settings as KmpSettings
 class PreferenceManager(
 	settings: KmpSettings
 ) : BasePreferenceManager(settings) {
+	init {
+		// Remove the former certificate-validation bypass preference.
+		settings.remove(LEGACY_DANGEROUS_SSL_KEY)
+	}
+
 	var queueInfoType by (preference(QueueInfoType.Full))
 	var appIconVariant by preference(AppIconVariant.Default)
 	var font by preference(FontOption.GoogleSans)
@@ -123,7 +128,24 @@ class PreferenceManager(
 	var nowPlayingSliderStyle by preference(NowPlayingSliderStyle.Squiggly)
 	var nowPlayingCoverArtAction by preference(CoverArtTapAction.ShowLyrics)
 	var nowPlayingShowTimeRemaining by preference(false)
-	var customHeaders by preference("")
+	var customHeaders: String
+		get() {
+			settings.getEncryptedString(CUSTOM_HEADERS_ENCRYPTED_KEY)?.let { return it }
+
+			val legacyValue = settings.getString(LEGACY_CUSTOM_HEADERS_KEY, "")
+			if (legacyValue.isNotEmpty()) {
+				val migrated = runCatching {
+					settings.insertEncryptedString(CUSTOM_HEADERS_ENCRYPTED_KEY, legacyValue)
+					true
+				}.getOrDefault(false)
+				if (migrated) settings.remove(LEGACY_CUSTOM_HEADERS_KEY)
+			}
+			return legacyValue
+		}
+		set(value) {
+			settings.insertEncryptedString(CUSTOM_HEADERS_ENCRYPTED_KEY, value.ifBlank { null })
+			settings.remove(LEGACY_CUSTOM_HEADERS_KEY)
+		}
 	var checkForUpdates by preference(true)
 	var explicitContentPlayback by preference(ExplicitContentPlayback.Allowed)
 	var autoFillQueue by preference(false)
@@ -207,7 +229,6 @@ class PreferenceManager(
 	var discordCoverArtApiKeyProviders by encryptedJsonPreference<Map<String, String>>(emptyMap())
 
 	var proxyUrl by preference("")
-	var dangerousSslNoopEnabled by preference(false)
 	var alternateServerAddresses by jsonPreference<List<String>>(emptyList())
 
 	/**
@@ -232,5 +253,8 @@ class PreferenceManager(
 
 	private companion object {
 		const val YANDEX_TOKEN_KEY = "yandexOAuthToken"
+		const val CUSTOM_HEADERS_ENCRYPTED_KEY = "customHeadersEncrypted"
+		const val LEGACY_CUSTOM_HEADERS_KEY = "customHeaders"
+		const val LEGACY_DANGEROUS_SSL_KEY = "dangerousSslNoopEnabled"
 	}
 }

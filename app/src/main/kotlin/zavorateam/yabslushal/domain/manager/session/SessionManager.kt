@@ -154,7 +154,6 @@ class SessionManager(
 		engine = buildKtorEngine(
 			createOkHttpClient(
 				proxyUrl = preferenceManager.proxyUrl.getProxyUrlOrNull(),
-				trustAllCerts = preferenceManager.dangerousSslNoopEnabled,
 				dnsResolver
 			)
 		)

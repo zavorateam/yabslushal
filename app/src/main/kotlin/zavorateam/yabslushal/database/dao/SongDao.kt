@@ -97,6 +97,9 @@ interface SongDao {
 	@Query("DELETE FROM SongEntity")
 	suspend fun clearAllSongs()
 
+	@Query("DELETE FROM SongEntity WHERE songId IN (:ids)")
+	suspend fun deleteSongs(ids: List<String>)
+
 	@Query("SELECT songId FROM SongEntity")
 	suspend fun getAllSongIds(): List<String>
 
@@ -155,11 +158,15 @@ interface SongDao {
 
 	@Transaction
 	suspend fun deleteObsoleteSongs(remoteIds: Set<String>) {
-		getAllSongIds().forEach { localId ->
-			if (localId !in remoteIds) {
-				Logger.w("SongDao", "song $localId no longer exists remotely")
-				deleteSong(localId)
-			}
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("SongDao", "Ignoring empty remote song snapshot; preserving local data")
+			return
+		}
+
+		val obsoleteIds = getAllSongIds().filterNot(remoteIds::contains)
+		if (obsoleteIds.isNotEmpty()) {
+			Logger.w("SongDao", "Removing ${obsoleteIds.size} obsolete songs")
+			obsoleteIds.chunked(500).forEach { deleteSongs(it) }
 		}
 	}
 }

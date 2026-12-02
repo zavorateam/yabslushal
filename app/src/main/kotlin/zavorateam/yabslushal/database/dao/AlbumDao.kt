@@ -82,6 +82,9 @@ interface AlbumDao {
 	@Query("DELETE FROM AlbumEntity")
 	suspend fun clearAllAlbums()
 
+	@Query("DELETE FROM AlbumEntity WHERE albumId IN (:ids)")
+	suspend fun deleteAlbums(ids: List<String>)
+
 	@Query("SELECT albumId FROM AlbumEntity")
 	suspend fun getAllAlbumIds(): List<String>
 
@@ -91,11 +94,15 @@ interface AlbumDao {
 
 	@Transaction
 	suspend fun deleteObsoleteAlbums(remoteIds: Set<String>) {
-		getAllAlbumIds().forEach { localId ->
-			if (localId !in remoteIds) {
-				Logger.w("AlbumDao", "album $localId no longer exists remotely")
-				deleteAlbum(localId)
-			}
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("AlbumDao", "Ignoring empty remote album snapshot; preserving local data")
+			return
+		}
+
+		val obsoleteIds = getAllAlbumIds().filterNot(remoteIds::contains)
+		if (obsoleteIds.isNotEmpty()) {
+			Logger.w("AlbumDao", "Removing ${obsoleteIds.size} obsolete albums")
+			obsoleteIds.chunked(500).forEach { deleteAlbums(it) }
 		}
 	}
 }

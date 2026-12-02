@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -83,6 +85,15 @@ class MediaPlayer(
 	private val reachability: ReachabilityFlow
 ) {
 	private val _uiState = MutableStateFlow(PlayerUiState())
+
+	/**
+	 * Narrow UI signal for list rows. Playback position changes are deliberately excluded,
+	 * so a 200 ms progress tick does not invalidate every song item in a lazy list.
+	 */
+	fun playbackIndicator(songId: String): Flow<Pair<Boolean, Boolean>> =
+		uiState
+			.map { state -> (state.currentSong?.id == songId) to !state.isPaused }
+			.distinctUntilChanged()
 	val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 	private val scope = CoroutineScope(Dispatchers.Main)
 

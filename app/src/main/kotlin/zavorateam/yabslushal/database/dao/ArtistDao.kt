@@ -62,6 +62,9 @@ interface ArtistDao {
 	@Query("DELETE FROM ArtistEntity")
 	suspend fun clearAllArtists()
 
+	@Query("DELETE FROM ArtistEntity WHERE artistId IN (:ids)")
+	suspend fun deleteArtists(ids: List<String>)
+
 	@Query("SELECT artistId FROM ArtistEntity")
 	suspend fun getAllArtistIds(): List<String>
 
@@ -70,11 +73,15 @@ interface ArtistDao {
 
 	@Transaction
 	suspend fun deleteObsoleteArtists(remoteIds: Set<String>) {
-		getAllArtistIds().forEach { localId ->
-			if (localId !in remoteIds) {
-				Logger.w("ArtistDao", "artist $localId no longer exists remotely")
-				deleteArtist(localId)
-			}
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("ArtistDao", "Ignoring empty remote artist snapshot; preserving local data")
+			return
+		}
+
+		val obsoleteIds = getAllArtistIds().filterNot(remoteIds::contains)
+		if (obsoleteIds.isNotEmpty()) {
+			Logger.w("ArtistDao", "Removing ${obsoleteIds.size} obsolete artists")
+			obsoleteIds.chunked(500).forEach { deleteArtists(it) }
 		}
 	}
 }

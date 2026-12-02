@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.dao.AlbumDao
 import zavorateam.yabslushal.database.dao.ArtistDao
@@ -125,23 +124,29 @@ class DbRepository(
 			if (totalPlaylists > 0) {
 				val completedPlaylists = AtomicInt(0)
 
-				playlists.map { playlist ->
+				val playlistSongIds = playlists.map { playlist ->
 					async {
 						concurrentRequestLimit.withPermit {
-							val playlistSongIds =
-								syncPlaylistSongs(playlist.playlistId).getOrThrow()
-							validSongIds.addAll(playlistSongIds)
-
+							val ids = syncPlaylistSongs(playlist.playlistId).getOrThrow()
 							val done = completedPlaylists.incrementAndGet()
 							val globalProgress = 0.75f + (0.25f * (done.toFloat() / totalPlaylists))
 							progressCallback(globalProgress, R.string.info_syncing_playlists)
+							ids
 						}
 					}
 				}.awaitAll()
+				validSongIds.addAll(playlistSongIds.flatten())
 			}
 
-			albumDao.deleteObsoleteAlbums(validAlbumIds)
-			songDao.deleteObsoleteSongs(validSongIds)
+			if (validAlbumIds.isNotEmpty()) {
+				albumDao.deleteObsoleteAlbums(validAlbumIds)
+				songDao.deleteObsoleteSongs(validSongIds)
+			} else {
+				Logger.w(
+					"DbRepository",
+					"Library snapshot was empty; preserving cached albums and songs instead of pruning"
+				)
+			}
 
 			progressCallback(1.0f, R.string.info_syncing_finished)
 		}
@@ -168,7 +173,13 @@ class DbRepository(
 			offset += pageSize
 		}
 
-		if (allAlbumSummaries.isEmpty()) return@runDbOp emptySet<String>() to emptySet()
+		if (allAlbumSummaries.isEmpty()) {
+			Logger.w(
+				"DbRepository",
+				"Album list endpoint returned an empty snapshot; local data will be preserved"
+			)
+			return@runDbOp emptySet<String>() to emptySet()
+		}
 
 		val totalAlbums = allAlbumSummaries.size
 		val completedAlbums = AtomicInt(0)
@@ -186,31 +197,13 @@ class DbRepository(
 				allAlbumSummaries.map { summary ->
 					launch {
 						concurrentRequestLimit.withPermit {
-							try {
-								val album = sessionManager.api.getAlbum(summary.id)
+							val album = sessionManager.api.getAlbum(summary.id)
 
-								val done = completedAlbums.incrementAndGet()
-								val fetchProgress = 0.1f + (0.8f * (done.toFloat() / totalAlbums))
-								onProgress(fetchProgress, R.string.info_syncing_albums)
+							val done = completedAlbums.incrementAndGet()
+							val fetchProgress = 0.1f + (0.8f * (done.toFloat() / totalAlbums))
+							onProgress(fetchProgress, R.string.info_syncing_albums)
 
-								albumChannel.send(album)
-							} catch (e: Exception) {
-								if (e is SerializationException) {
-									Logger.e(
-										"DbRepository",
-										"could not deserialize album ${summary.id} (${summary.name}); skipping it",
-										e
-									)
-								} else if (e.message != null && e.message!!.contains("DATA_NOT_FOUND")) {
-									Logger.e(
-										"DbRepository",
-										"album with id ${summary.id} (${summary.name}) not found; skipping it",
-										e
-									)
-								} else {
-									throw e
-								}
-							}
+							albumChannel.send(album)
 						}
 					}
 				}.joinAll()
@@ -284,20 +277,7 @@ class DbRepository(
 	}
 
 	suspend fun syncPlaylistSongs(playlistId: String): Result<Set<String>> = runDbOp {
-		val playlist = try {
-			sessionManager.api.getPlaylist(playlistId)
-		} catch (e: Exception) {
-			if (e is SerializationException) {
-				Logger.e(
-					"DbRepository",
-					"could not deserialize playlist $playlistId; skipping it",
-					e
-				)
-				return@runDbOp emptySet<String>()
-			} else {
-				throw e
-			}
-		}
+		val playlist = sessionManager.api.getPlaylist(playlistId)
 		val songEntities = playlist.songs.map { it.toEntity() }
 		val songIds = songEntities.map { it.songId }.toSet()
 

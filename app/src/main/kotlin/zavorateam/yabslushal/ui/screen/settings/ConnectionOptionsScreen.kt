@@ -44,7 +44,6 @@ import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem
-import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
 import zavorateam.yabslushal.ui.screen.settings.component.YandexOAuthTokenField
 import zavorateam.yabslushal.util.network.PROXY_URL_REGEX
 
@@ -89,15 +88,6 @@ fun SettingsConnectionOptionsScreen() {
 		}
 	}
 
-	var sslNoopChecked by remember {
-		mutableStateOf(preferenceManager.dangerousSslNoopEnabled)
-	}
-	val updateSslNoop: (Boolean) -> Unit = { bool ->
-		sslNoopChecked = bool
-		preferenceManager.dangerousSslNoopEnabled = bool
-		sessionManager.refreshClient()
-		exoStateHolder.reloadNetworkDataSource()
-	}
 
 	Scaffold(
 		topBar = { NestedTopBar({ Text(stringResource(R.string.option_connection_options)) }) }
@@ -179,16 +169,6 @@ fun SettingsConnectionOptionsScreen() {
 								backStack.add(Screen.Settings.AlternativeAddresses)
 							}
 						}
-					)
-					SettingsToggleItem(
-						checked = sslNoopChecked,
-						onCheckedChange = updateSslNoop,
-						content = { Text(stringResource(R.string.option_ignore_ssl_certificates)) },
-						supportingContent = { Text(stringResource(R.string.subtitle_ignore_ssl_certificates)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(
-							index = 1,
-							count = 3
-						)
 					)
 					SettingsNavItem(
 						content = { Text(stringResource(R.string.option_custom_headers)) },

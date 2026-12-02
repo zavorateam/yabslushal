@@ -18,22 +18,12 @@ import io.ktor.client.request.header
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
-import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManager
 
 val PROXY_URL_REGEX = Regex("(socks[4-5]?|https?)?://(.+):?(\\d+)")
 
 fun String.getProxyUrlOrNull(): String? {
 	return this.trim().takeIf { PROXY_URL_REGEX.matches(it) }
-}
-
-fun createSSLSocketFactory(trustManagers: Array<TrustManager>): SSLSocketFactory? {
-	return SSLContext.getInstance("SSL").also {
-		it.init(null, trustManagers, SecureRandom())
-	}.socketFactory
 }
 
 fun buildKtorEngine(
@@ -46,6 +36,7 @@ fun buildKtorEngine(
 	}
 }
 
+@Suppress("UNUSED_PARAMETER")
 fun buildOkHttpConfig(
 	proxyUrl: String? = null,
 	trustAllCerts: Boolean = false,
@@ -58,15 +49,6 @@ fun buildOkHttpConfig(
 		}
 
 		connectTimeout(3, TimeUnit.SECONDS)
-
-		if (trustAllCerts) {
-			val noopTrustManager = NoopTrustManager()
-			createSSLSocketFactory(
-				arrayOf(noopTrustManager)
-			)?.let {
-				sslSocketFactory(it, noopTrustManager)
-			}
-		}
 
 		dnsResolver?.let {
 			dns(it)
@@ -151,9 +133,8 @@ fun createHttpClientWithPreferences(
 	dnsResolver: YabslushalDnsResolver
 ): HttpClient {
 	return createHttpClient(
-		preferenceManager.dangerousSslNoopEnabled,
-		preferenceManager.customHeadersMap(),
-		preferenceManager.proxyUrl,
-		dnsResolver
+		customHeaders = preferenceManager.customHeadersMap(),
+		proxyUrl = preferenceManager.proxyUrl,
+		dnsResolver = dnsResolver
 	)
 }
