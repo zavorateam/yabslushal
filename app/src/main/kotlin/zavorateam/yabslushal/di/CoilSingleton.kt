@@ -23,6 +23,7 @@ import coil3.size.Dimension
 import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.runtime.StorageManager
 import zavorateam.yabslushal.util.network.YabslushalDnsResolver
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 import zavorateam.yabslushal.util.network.createHttpClientWithPreferences
 import kotlin.math.abs
 
@@ -30,6 +31,7 @@ class CoilSingleton(
 	private val context: Context,
 	preferenceManager: PreferenceManager,
 	dnsResolver: YabslushalDnsResolver,
+	tlsOverrideManager: TlsOverrideManager,
 	private val storageManager: StorageManager
 ) {
 	private var sharedDiskCache: DiskCache? = null
@@ -37,7 +39,7 @@ class CoilSingleton(
 
 	@OptIn(ExperimentalCoilApi::class)
 	private val networkFetcher = KtorNetworkFetcherFactory(
-		createHttpClientWithPreferences(preferenceManager, dnsResolver)
+		createHttpClientWithPreferences(preferenceManager, dnsResolver, tlsOverrideManager)
 	)
 
 	// https://slack-chats.kotlinlang.org/t/8294624/hi-i-m-using-coil-to-load-images-in-compose-and-i-need-to-se

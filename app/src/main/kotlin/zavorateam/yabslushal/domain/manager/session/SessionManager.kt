@@ -32,6 +32,7 @@ import zavorateam.yabslushal.util.TTLLruCache
 import zavorateam.yabslushal.util.getEncryptedString
 import zavorateam.yabslushal.util.insertEncryptedString
 import zavorateam.yabslushal.util.network.YabslushalDnsResolver
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 import zavorateam.yabslushal.util.network.buildKtorEngine
 import zavorateam.yabslushal.util.network.createOkHttpClient
 import zavorateam.yabslushal.util.network.getProxyUrlOrNull
@@ -51,7 +52,8 @@ sealed interface SessionState {
 class SessionManager(
 	private val settings: Settings,
 	private val preferenceManager: PreferenceManager,
-	private val dnsResolver: YabslushalDnsResolver
+	private val dnsResolver: YabslushalDnsResolver,
+	private val tlsOverrideManager: TlsOverrideManager
 ) {
 	val ttlLruCache = TTLLruCache<String, String>(
 		maxSize = 500,
@@ -154,7 +156,7 @@ class SessionManager(
 		engine = buildKtorEngine(
 			createOkHttpClient(
 				proxyUrl = preferenceManager.proxyUrl.getProxyUrlOrNull(),
-				trustAllCerts = false,
+				tlsOverrideManager = tlsOverrideManager,
 				dnsResolver = dnsResolver
 			)
 		)
@@ -179,6 +181,7 @@ class SessionManager(
 		_supportsTranscoding.value = extensions.any { it.name == "transcoding" }
 		settings["supportsTranscoding"] = _supportsTranscoding.value
 
+		if (this.instanceUrl != instanceUrl) tlsOverrideManager.clear()
 		this.instanceUrl = instanceUrl
 		this.username = username
 		this.password = password
@@ -191,6 +194,7 @@ class SessionManager(
 	}
 
 	fun logout() {
+		tlsOverrideManager.clear()
 		settings["username"] = null
 		settings.remove("password")
 		_supportsTranscoding.value = false
@@ -215,6 +219,7 @@ class SessionManager(
 			"https://$rawUrl"
 		}
 		if (formattedUrl.isNotBlank() && formattedUrl != instanceUrl) {
+			tlsOverrideManager.clear()
 			instanceUrl = formattedUrl
 			refreshClient()
 		}

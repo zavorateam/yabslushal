@@ -39,6 +39,7 @@ import zavorateam.yabslushal.domain.sync.SyncCoordinator
 import zavorateam.yabslushal.playback.exoplayer.ExoStateHolder
 import zavorateam.yabslushal.playback.exoplayer.impl.cache.YabslushalDataSource.YabslushalDataSourceFactory
 import zavorateam.yabslushal.util.network.YabslushalDnsResolver
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 import zavorateam.yabslushal.util.network.createOkHttpClient
 import zavorateam.yabslushal.util.network.getProxyUrlOrNull
 
@@ -62,6 +63,7 @@ val managerModule = module {
 	singleOf(::SleepTimerManager)
 	singleOf(::SnackBarManager)
 	singleOf(::StorageManager)
+	singleOf(::TlsOverrideManager)
 	singleOf(::StreamCacheManager)
 	singleOf(::SyncActionProcessor)
 	singleOf(::SyncCoordinator)
@@ -71,6 +73,7 @@ val managerModule = module {
 	single<() -> DataSource.Factory> {
 		val preferenceManager: PreferenceManager = get()
 		val dnsResolver = get<YabslushalDnsResolver>()
+		val tlsOverrideManager = get<TlsOverrideManager>()
 
 		@OptIn(UnstableApi::class)
 		val provider: () -> DataSource.Factory = {
@@ -78,8 +81,8 @@ val managerModule = module {
 			OkHttpDataSource.Factory(
 				createOkHttpClient(
 					proxyUrl = preferenceManager.proxyUrl.getProxyUrlOrNull(),
-					trustAllCerts = preferenceManager.dangerousSslNoopEnabled,
-					dnsResolver,
+					tlsOverrideManager = tlsOverrideManager,
+					dnsResolver = dnsResolver,
 					customHeaders = preferenceManager.customHeadersMap()
 				)
 			).setDefaultRequestProperties(

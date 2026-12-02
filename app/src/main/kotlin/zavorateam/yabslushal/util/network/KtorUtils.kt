@@ -18,7 +18,18 @@ import io.ktor.client.request.header
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import java.net.Socket
+import java.security.KeyStore
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509ExtendedTrustManager
+import javax.net.ssl.X509TrustManager
 
 val PROXY_URL_REGEX = Regex("(socks[4-5]?|https?)?://(.+):?(\\d+)")
 
@@ -37,14 +48,14 @@ fun buildKtorEngine(
 }
 
 /**
- * Builds an OkHttp configuration using the platform's normal TLS trust and hostname checks.
+ * Normal platform TLS checks stay enabled by default.
  *
- * @param trustAllCerts Legacy parameter retained for source compatibility; it is ignored.
+ * The temporary exception skips certificate-chain validation only for the exact
+ * authorized server hostname. OkHttp's default hostname verifier is not replaced.
  */
-@Suppress("UNUSED_PARAMETER")
 fun buildOkHttpConfig(
 	proxyUrl: String? = null,
-	trustAllCerts: Boolean = false,
+	tlsOverrideManager: TlsOverrideManager? = null,
 	dnsResolver: Dns? = null,
 	customHeaders: Map<String, String>? = null
 ): OkHttpClient.Builder {
@@ -54,6 +65,15 @@ fun buildOkHttpConfig(
 		}
 
 		connectTimeout(3, TimeUnit.SECONDS)
+
+		tlsOverrideManager?.let { manager ->
+			val trustManager = HostScopedTrustManager(systemDefaultTrustManager(), manager)
+			val sslContext = SSLContext.getInstance("TLS").apply {
+				init(null, arrayOf(trustManager), SecureRandom())
+			}
+			sslSocketFactory(sslContext.socketFactory, trustManager)
+			// Do not set hostnameVerifier: hostname validation remains enabled.
+		}
 
 		dnsResolver?.let {
 			dns(it)
@@ -76,32 +96,96 @@ fun buildOkHttpConfig(
 	}
 }
 
-// media3's ktor data source is bugged
+private fun systemDefaultTrustManager(): X509TrustManager {
+	val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+	factory.init(null as KeyStore?)
+	return factory.trustManagers
+		.filterIsInstance<X509TrustManager>()
+		.singleOrNull()
+		?: error("The platform did not expose a single default X509TrustManager")
+}
+
+/**
+ * Certificate-chain validation is skipped only when the TLS handshake reports the
+ * hostname explicitly authorized by the user. Other hosts use the system trust store.
+ */
+private class HostScopedTrustManager(
+	private val delegate: X509TrustManager,
+	private val overrideManager: TlsOverrideManager
+) : X509ExtendedTrustManager() {
+	override fun getAcceptedIssuers(): Array<X509Certificate> = delegate.acceptedIssuers
+
+	override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+		delegate.checkClientTrusted(chain, authType)
+	}
+
+	override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+		delegate.checkServerTrusted(chain, authType)
+	}
+
+	override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String, socket: Socket) {
+		if (delegate is X509ExtendedTrustManager) {
+			delegate.checkClientTrusted(chain, authType, socket)
+		} else {
+			delegate.checkClientTrusted(chain, authType)
+		}
+	}
+
+	override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String, socket: Socket) {
+		val peerHost = (socket as? SSLSocket)?.handshakeSession?.peerHost
+		if (overrideManager.isEnabledFor(peerHost)) return
+
+		if (delegate is X509ExtendedTrustManager) {
+			delegate.checkServerTrusted(chain, authType, socket)
+		} else {
+			delegate.checkServerTrusted(chain, authType)
+		}
+	}
+
+	override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String, engine: SSLEngine) {
+		if (delegate is X509ExtendedTrustManager) {
+			delegate.checkClientTrusted(chain, authType, engine)
+		} else {
+			delegate.checkClientTrusted(chain, authType)
+		}
+	}
+
+	override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String, engine: SSLEngine) {
+		if (overrideManager.isEnabledFor(engine.peerHost)) return
+
+		if (delegate is X509ExtendedTrustManager) {
+			delegate.checkServerTrusted(chain, authType, engine)
+		} else {
+			delegate.checkServerTrusted(chain, authType)
+		}
+	}
+}
+
 fun createOkHttpClient(
 	proxyUrl: String?,
-	trustAllCerts: Boolean,
+	tlsOverrideManager: TlsOverrideManager? = null,
 	dnsResolver: Dns? = null,
 	customHeaders: Map<String, String>? = null
 ): OkHttpClient {
 	return buildOkHttpConfig(
-		proxyUrl,
-		trustAllCerts,
-		dnsResolver,
-		customHeaders
+		proxyUrl = proxyUrl,
+		tlsOverrideManager = tlsOverrideManager,
+		dnsResolver = dnsResolver,
+		customHeaders = customHeaders
 	).build()
 }
 
 fun createHttpClient(
-	trustAllCerts: Boolean = false,
 	customHeaders: Map<String, String>? = null,
 	proxyUrl: String? = null,
-	dnsResolver: Dns? = null
+	dnsResolver: Dns? = null,
+	tlsOverrideManager: TlsOverrideManager? = null
 ): HttpClient {
 	val engine = buildKtorEngine(
 		createOkHttpClient(
-			proxyUrl,
-			trustAllCerts,
-			dnsResolver
+			proxyUrl = proxyUrl,
+			tlsOverrideManager = tlsOverrideManager,
+			dnsResolver = dnsResolver
 		)
 	)
 	val block: HttpClientConfig<*>.() -> Unit = {
@@ -135,11 +219,13 @@ fun extractProxyConfigFromUrl(url: String): ProxyConfig? {
 
 fun createHttpClientWithPreferences(
 	preferenceManager: PreferenceManager,
-	dnsResolver: YabslushalDnsResolver
+	dnsResolver: YabslushalDnsResolver,
+	tlsOverrideManager: TlsOverrideManager
 ): HttpClient {
 	return createHttpClient(
 		customHeaders = preferenceManager.customHeadersMap(),
 		proxyUrl = preferenceManager.proxyUrl,
-		dnsResolver = dnsResolver
+		dnsResolver = dnsResolver,
+		tlsOverrideManager = tlsOverrideManager
 	)
 }

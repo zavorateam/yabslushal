@@ -223,6 +223,14 @@
     <string name="option_pending_actions">Очередь скачивания</string>
     <string name="option_downloaded_songs">Скачанные треки</string>
     <string name="option_custom_headers">Пользовательские заголовки</string>
+    <string name="dialog_tls_override_title">Разрешить недоверенный TLS-сертификат?</string>
+    <string name="dialog_tls_override_message">Подтвердите действие PIN-кодом, графическим ключом или паролем устройства. Исключение действует для этого сервера, пока приложение открыто.</string>
+    <string name="notice_tls_override_enabled">Временное TLS-исключение включено для этого сервера</string>
+    <string name="notice_tls_override_auth_cancelled">Проверка устройства отменена</string>
+    <string name="notice_tls_override_https_only">Настройка доступна только для HTTPS-серверов</string>
+    <string name="notice_tls_override_device_lock_required">Сначала настройте PIN-код, графический ключ или пароль устройства</string>
+    <string name="notice_tls_override_auth_unavailable">Проверка учётных данных устройства недоступна</string>
+
     <string name="info_status_idle">Ожидание изменений</string>
     <string name="info_sync_just_now">Только что</string>
     <string name="info_sync_never">Никогда</string>
@@ -472,10 +480,10 @@
     <string name="info_starred_songs">Избранных треков</string>
     <string name="info_chat_unsupported">Ваш сервер не поддерживает эту функцию, или вы не в сети</string>
     <string name="subtitle_custom_headers">Дополнительная информация, прилагаемая к каждому запросу</string>
-    <string name="subtitle_ignore_ssl_certificates">Включайте только в том случае, если знаете, что делаете. Полезно, если вы используете прокси для проверки запросов.</string>
+    <string name="subtitle_ignore_ssl_certificates">Требуется PIN-код, графический ключ или пароль устройства. Временно действует только для этого HTTPS-сервера, пока приложение открыто. Проверка имени хоста сохраняется.</string>
     <string name="option_connection_options">Параметры подключения</string>
     <string name="option_proxy_url">URL-адрес прокси</string>
-    <string name="option_ignore_ssl_certificates">Игнорировать SSL-сертификаты</string>
+    <string name="option_ignore_ssl_certificates">Разрешить недоверенный TLS-сертификат</string>
     <string name="info_proxy_url_placeholder">Например http://127.0.0.1:8080</string>
     <string name="info_incorrect_proxy_url_format">Неверный формат URL-адреса прокси. Поддерживаемые протоколы: HTTP и SOCKS.</string>
     <string name="info_content_unavailable">Здесь ничего нет</string>
