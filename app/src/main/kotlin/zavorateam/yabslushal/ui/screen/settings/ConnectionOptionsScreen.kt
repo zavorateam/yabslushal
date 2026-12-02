@@ -94,7 +94,7 @@ fun SettingsConnectionOptionsScreen() {
 		pendingTlsHost = null
 
 		if (authenticated && requestedHost != null) {
-			val currentUri = Uri.parse(sessionManager.instanceUrl)
+			val currentUri = sessionManager.instanceUrl.toUri()
 			val currentHost = currentUri.host
 			if (currentUri.scheme.equals("https", ignoreCase = true) &&
 				currentHost != null &&
@@ -136,7 +136,7 @@ fun SettingsConnectionOptionsScreen() {
 			sessionManager.refreshClient()
 			exoStateHolder.reloadNetworkDataSource()
 		} else {
-			val currentServerUri = Uri.parse(sessionManager.instanceUrl)
+			val currentServerUri = sessionManager.instanceUrl.toUri()
 			val host = currentServerUri.host
 			val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
 			when {
