@@ -22,6 +22,7 @@ import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.model.settings.CoverArtHost
 import zavorateam.yabslushal.util.Logger
 import zavorateam.yabslushal.util.network.YabslushalDnsResolver
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 import zavorateam.yabslushal.util.network.createHttpClient
 import kotlin.time.Duration.Companion.seconds
 
@@ -29,12 +30,13 @@ class CoverArtUploadManager(
 	private val sessionManager: SessionManager,
 	private val preferenceManager: PreferenceManager,
 	private val settings: Settings,
-	dnsResolver: YabslushalDnsResolver
+	dnsResolver: YabslushalDnsResolver,
+	tlsOverrideManager: TlsOverrideManager
 ) {
 	private val client = createHttpClient(
-		trustAllCerts = preferenceManager.dangerousSslNoopEnabled,
 		proxyUrl = preferenceManager.proxyUrl,
-		dnsResolver = dnsResolver
+		dnsResolver = dnsResolver,
+		tlsOverrideManager = tlsOverrideManager
 	)
 	private val mutex = Mutex()
 	private val json = Json { ignoreUnknownKeys = true }
