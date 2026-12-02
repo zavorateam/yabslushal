@@ -108,6 +108,8 @@ class DbRepository(
 
 			progressCallback(0.07f, R.string.info_syncing_playlists)
 			val playlists = syncPlaylists().getOrThrow()
+			val hasUnrefreshedCachedPlaylists =
+				playlists.isEmpty() && playlistDao.getAllPlaylistIds().isNotEmpty()
 
 			val validAlbumIds = mutableSetOf<String>()
 			val validSongIds = mutableSetOf<String>()
@@ -140,7 +142,14 @@ class DbRepository(
 
 			if (validAlbumIds.isNotEmpty()) {
 				albumDao.deleteObsoleteAlbums(validAlbumIds)
-				songDao.deleteObsoleteSongs(validSongIds)
+				if (hasUnrefreshedCachedPlaylists) {
+					Logger.w(
+						"DbRepository",
+						"Playlist snapshot was empty; preserving songs referenced by cached playlists"
+					)
+				} else {
+					songDao.deleteObsoleteSongs(validSongIds)
+				}
 			} else {
 				Logger.w(
 					"DbRepository",
