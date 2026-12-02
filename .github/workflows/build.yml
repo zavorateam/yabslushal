@@ -71,7 +71,7 @@ jobs:
           compression-level: 0
 
   release:
-    name: Build and publish signed release
+    name: Build and publish unsigned preview
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
@@ -94,39 +94,74 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --install "platforms;android-37.0" "platform-tools"
 
-      - name: Require release signing secrets
-        env:
-          KEYSTORE: ${{ secrets.KEYSTORE }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      - name: Create temporary debug keystore
         run: |
-          test -n "$KEYSTORE" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$STORE_PASSWORD" || {
-            echo 'Release signing secrets are not configured.' >&2
-            exit 1
-          }
-
-      - name: Restore release signing key
-        env:
-          KEYSTORE: ${{ secrets.KEYSTORE }}
-        run: printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          keytool -genkeypair -v -keystore debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run release checks
-        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintRelease :app:testDebugUnitTest :app:assembleRelease --stacktrace
-        env:
-          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          SIGNING_STORE_FILE: ${{ runner.temp }}/release.keystore
+      - name: Run release checks and build both APK variants
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintRelease :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug --stacktrace
+
+      - name: Verify APKs and prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/yabslushal-unsigned-release.apk
+          cp app/build/outputs/apk/debug/*.apk dist/yabslushal-debug-preview.apk
+
+          "$APKSIGNER" verify --verbose dist/yabslushal-debug-preview.apk
+          if "$APKSIGNER" verify dist/yabslushal-unsigned-release.apk; then
+            echo 'The release APK was expected to be unsigned.' >&2
+            exit 1
+          fi
+
+          cat > dist/INSTALLATION-NOTES.txt <<'EOF'
+          Yabslushal temporary preview build
+
+          yabslushal-debug-preview.apk
+          - Signed with a temporary Android debug key generated for this CI run.
+          - Can be installed for testing; its application ID has the .debug suffix.
+          - A later build will use a different temporary key, so uninstall this preview before installing a newer CI build.
+
+          yabslushal-unsigned-release.apk
+          - Production application ID and release build type.
+          - Intentionally unsigned: Android will not install it until it is signed with an owner-controlled key.
+
+          This is a preview, not a production-signed release. No permanent signing key is stored in this repository or CI.
+          EOF
+
+          cat > dist/RELEASE-NOTES.md <<'EOF'
+          ## Temporary unsigned preview
+
+          This first preview is published without a permanent release-signing key.
+
+          - **Debug APK:** installable for testing; signed with a disposable CI debug key and uses the `.debug` application ID. Uninstall it before installing a later CI build.
+          - **Release APK:** production package and release build, intentionally unsigned. It cannot be installed until signed by the project owner.
+          - SHA-256 checksums and installation notes are included.
+
+          This GitHub release is marked as a **pre-release**. It is not a production-ready distribution.
+          EOF
+
+          (cd dist && sha256sum yabslushal-*.apk > SHA256SUMS)
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
+          gh release create "$GITHUB_REF_NAME" \
+            dist/yabslushal-debug-preview.apk \
+            dist/yabslushal-unsigned-release.apk \
+            dist/SHA256SUMS \
+            dist/INSTALLATION-NOTES.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yabslushal $GITHUB_REF_NAME" \
-            --generate-notes
+            --title "Yabslushal $GITHUB_REF_NAME — unsigned preview" \
+            --prerelease \
+            --notes-file dist/RELEASE-NOTES.md
