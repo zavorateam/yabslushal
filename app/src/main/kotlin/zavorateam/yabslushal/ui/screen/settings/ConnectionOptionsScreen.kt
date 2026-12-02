@@ -29,6 +29,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -77,7 +78,7 @@ fun SettingsConnectionOptionsScreen() {
 	val activeTlsHost by tlsOverrideManager.enabledHost.collectAsStateWithLifecycle()
 	val tlsCertificateFingerprint by tlsOverrideManager.certificateFingerprint.collectAsStateWithLifecycle()
 	val tlsCertificateSubject by tlsOverrideManager.certificateSubject.collectAsStateWithLifecycle()
-	val configuredServerUri = Uri.parse(sessionManager.instanceUrl)
+	val configuredServerUri = sessionManager.instanceUrl.toUri()
 	val configuredServerHost = configuredServerUri.host
 	val isHttpsServer = configuredServerUri.scheme.equals("https", ignoreCase = true) &&
 		!configuredServerHost.isNullOrBlank()
