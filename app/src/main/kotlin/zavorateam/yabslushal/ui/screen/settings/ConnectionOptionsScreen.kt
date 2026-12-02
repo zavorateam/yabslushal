@@ -83,6 +83,8 @@ fun SettingsConnectionOptionsScreen() {
 		!configuredServerHost.isNullOrBlank()
 	val tlsOverrideEnabled = configuredServerHost != null &&
 		activeTlsHost == TlsOverrideManager.normalizeHost(configuredServerHost)
+	val tlsPromptTitle = stringResource(R.string.dialog_tls_override_title)
+	val tlsPromptMessage = stringResource(R.string.dialog_tls_override_message)
 
 	var pendingTlsHost by remember { mutableStateOf<String?>(null) }
 
@@ -108,7 +110,7 @@ fun SettingsConnectionOptionsScreen() {
 		}
 	})
 
-	val biometricPrompt = remember(activity) {
+	val biometricPrompt = remember(activity, tlsPromptTitle, tlsPromptMessage) {
 		activity?.let { hostActivity ->
 			BiometricPrompt(
 				hostActivity,
@@ -159,8 +161,8 @@ fun SettingsConnectionOptionsScreen() {
 						pendingTlsHost = host
 						prompt.authenticate(
 							BiometricPrompt.PromptInfo.Builder()
-								.setTitle(context.getString(R.string.dialog_tls_override_title))
-								.setSubtitle(context.getString(R.string.dialog_tls_override_message))
+								.setTitle(tlsPromptTitle)
+								.setSubtitle(tlsPromptMessage)
 								.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
 								.build()
 						)

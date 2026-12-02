@@ -4,7 +4,7 @@
   ~ SPDX-License-Identifier: GPL-3.0-only
   -->
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 	<string name="app_name" translatable="false">Yabslushal</string>
 
 	<string name="title_library">Library</string>
@@ -193,16 +193,16 @@
 	<string name="option_download_storage_external">SD card</string>
 	<string name="option_confirm_download_deletion">Confirm download deletion</string>
 	<string name="option_custom_headers">Custom headers</string>
-	<string name="subtitle_tls_override_waiting">Waiting for the first HTTPS response; its certificate will be pinned for this foreground session.</string>
-	<string name="subtitle_tls_override_pinned">Pinned certificate: %1$s. SHA-256: %2$s. A changed certificate will be rejected.</string>
-	<string name="dialog_tls_override_title">Allow an untrusted TLS certificate?</string>
-	<string name="dialog_tls_override_message">Confirm with your device PIN, pattern or password to trust certificates for this server until the app leaves the foreground.</string>
-	<string name="notice_tls_override_enabled">Temporary TLS exception enabled for this server</string>
-	<string name="notice_tls_override_auth_cancelled">Device authentication was canceled</string>
-	<string name="notice_tls_override_https_only">This option is available only for HTTPS servers</string>
-	<string name="notice_tls_override_device_lock_required">Set a device PIN, pattern or password before enabling this option</string>
-	<string name="notice_tls_override_auth_unavailable">Device credential authentication is unavailable</string>
-	<string name="notice_tls_override_api_required">This feature requires Android 11 or later</string>
+	<string name="subtitle_tls_override_waiting" tools:ignore="MissingTranslation">Waiting for the first HTTPS response; its certificate will be pinned for this foreground session.</string>
+	<string name="subtitle_tls_override_pinned" tools:ignore="MissingTranslation">Pinned certificate: %1$s. SHA-256: %2$s. A changed certificate will be rejected.</string>
+	<string name="dialog_tls_override_title" tools:ignore="MissingTranslation">Allow an untrusted TLS certificate?</string>
+	<string name="dialog_tls_override_message" tools:ignore="MissingTranslation">Confirm with your device PIN, pattern or password to trust certificates for this server until the app leaves the foreground.</string>
+	<string name="notice_tls_override_enabled" tools:ignore="MissingTranslation">Temporary TLS exception enabled for this server</string>
+	<string name="notice_tls_override_auth_cancelled" tools:ignore="MissingTranslation">Device authentication was canceled</string>
+	<string name="notice_tls_override_https_only" tools:ignore="MissingTranslation">This option is available only for HTTPS servers</string>
+	<string name="notice_tls_override_device_lock_required" tools:ignore="MissingTranslation">Set a device PIN, pattern or password before enabling this option</string>
+	<string name="notice_tls_override_auth_unavailable" tools:ignore="MissingTranslation">Device credential authentication is unavailable</string>
+	<string name="notice_tls_override_api_required" tools:ignore="MissingTranslation">This feature requires Android 11 or later</string>
 
 	<string name="option_connection_options">Connection options</string>
 	<string name="subtitle_connection_options">Server URLs, proxy, &amp; custom headers</string>
