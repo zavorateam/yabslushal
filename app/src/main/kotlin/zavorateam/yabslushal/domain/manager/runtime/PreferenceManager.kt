@@ -143,7 +143,7 @@ class PreferenceManager(
 			return legacyValue
 		}
 		set(value) {
-			settings.insertEncryptedString(CUSTOM_HEADERS_ENCRYPTED_KEY, value.ifBlank { null })
+			settings.insertEncryptedString(CUSTOM_HEADERS_ENCRYPTED_KEY, value.takeIf { it.isNotBlank() })
 			settings.remove(LEGACY_CUSTOM_HEADERS_KEY)
 		}
 	var checkForUpdates by preference(true)
