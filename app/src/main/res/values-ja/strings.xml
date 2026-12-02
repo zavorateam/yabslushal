@@ -456,8 +456,6 @@
     <string name="title_delete_radio">ラジオを削除しますか？</string>
     <string name="title_update_radio">ラジオを編集</string>
     <string name="notice_deleted_radio">ラジオを削除しました。</string>
-=======
-&gt;&gt;&gt;&gt;&gt;&gt;&gt; 8524700b (will it work now?)
 <string name="title_delete_download">ダウンロードを削除しますか？</string>
     <string name="title_change_download_location">ダウンロードデータを移動しますか？</string>
     <string name="subtitle_download_location">ダウンロードデータの保存場所</string>

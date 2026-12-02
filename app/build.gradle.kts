@@ -49,8 +49,8 @@ android {
 		applicationId = "zavorateam.yabslushal"
 		minSdk = libs.versions.android.minSdk.get().toInt()
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
-		versionCode = 61
-		versionName = "v1.0.0-beta02"
+		versionCode = 62
+		versionName = "1.0.0"
 		multiDexEnabled = true
 
 		ndk {
