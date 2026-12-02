@@ -88,7 +88,6 @@ fun SettingsConnectionOptionsScreen() {
 		}
 	}
 
-
 	Scaffold(
 		topBar = { NestedTopBar({ Text(stringResource(R.string.option_connection_options)) }) }
 	) { innerPadding ->
@@ -162,7 +161,7 @@ fun SettingsConnectionOptionsScreen() {
 						supportingContent = { Text(stringResource(R.string.subtitle_alternative_addresses)) },
 						shapes = SegmentedListItemDefaults.segmentedShapes(
 							index = 0,
-							count = 3
+							count = 2
 						),
 						onClick = dropUnlessResumed {
 							if (Screen.Settings.AlternativeAddresses !in backStack) {
@@ -174,8 +173,8 @@ fun SettingsConnectionOptionsScreen() {
 						content = { Text(stringResource(R.string.option_custom_headers)) },
 						supportingContent = { Text(stringResource(R.string.subtitle_custom_headers)) },
 						shapes = SegmentedListItemDefaults.segmentedShapes(
-							index = 2,
-							count = 3
+							index = 1,
+							count = 2
 						),
 						onClick = dropUnlessResumed {
 							if (Screen.Settings.CustomHeaders !in backStack) {

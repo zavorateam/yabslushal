@@ -135,7 +135,7 @@ class DbRepository(
 						}
 					}
 				}.awaitAll()
-				validSongIds.addAll(playlistSongIds.flatten())
+				playlistSongIds.forEach { validSongIds.addAll(it) }
 			}
 
 			if (validAlbumIds.isNotEmpty()) {

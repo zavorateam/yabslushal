@@ -36,6 +36,11 @@ fun buildKtorEngine(
 	}
 }
 
+/**
+ * Builds an OkHttp configuration using the platform's normal TLS trust and hostname checks.
+ *
+ * @param trustAllCerts Legacy parameter retained for source compatibility; it is ignored.
+ */
 @Suppress("UNUSED_PARAMETER")
 fun buildOkHttpConfig(
 	proxyUrl: String? = null,
