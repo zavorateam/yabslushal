@@ -19,16 +19,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.app.KeyguardManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -87,7 +83,7 @@ fun SettingsConnectionOptionsScreen() {
 
 	var pendingTlsHost by remember { mutableStateOf<String?>(null) }
 
-	val applyTlsOverride = rememberUpdatedState<(Boolean) -> Unit> { authenticated ->
+	val applyTlsOverride = rememberUpdatedState<(Boolean) -> Unit>(newValue = { authenticated ->
 		val requestedHost = pendingTlsHost
 		pendingTlsHost = null
 
@@ -107,7 +103,7 @@ fun SettingsConnectionOptionsScreen() {
 		} else if (!authenticated) {
 			snackBarManager.notify(R.string.notice_tls_override_auth_cancelled)
 		}
-	}
+	})
 
 	val biometricPrompt = remember(activity) {
 		activity?.let { hostActivity ->
@@ -127,12 +123,6 @@ fun SettingsConnectionOptionsScreen() {
 		}
 	}
 
-	val legacyCredentialLauncher = rememberLauncherForActivityResult(
-		ActivityResultContracts.StartActivityForResult()
-	) { result ->
-		applyTlsOverride.value(result.resultCode == Activity.RESULT_OK)
-	}
-
 	val updateTlsOverride: (Boolean) -> Unit = { enabled ->
 		if (!enabled) {
 			pendingTlsHost = null
@@ -147,11 +137,15 @@ fun SettingsConnectionOptionsScreen() {
 					snackBarManager.notify(R.string.notice_tls_override_https_only)
 				}
 
+				Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> {
+					snackBarManager.notify(R.string.notice_tls_override_api_required)
+				}
+
 				!keyguardManager.isDeviceSecure -> {
 					snackBarManager.notify(R.string.notice_tls_override_device_lock_required)
 				}
 
-				Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+				else -> {
 					val prompt = biometricPrompt
 					val canAuthenticate = BiometricManager.from(context)
 						.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
@@ -166,20 +160,6 @@ fun SettingsConnectionOptionsScreen() {
 								.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
 								.build()
 						)
-					}
-				}
-
-				else -> {
-					@Suppress("DEPRECATION")
-					val intent = keyguardManager.createConfirmDeviceCredentialIntent(
-						context.getString(R.string.dialog_tls_override_title),
-						context.getString(R.string.dialog_tls_override_message)
-					)
-					if (intent == null) {
-						snackBarManager.notify(R.string.notice_tls_override_auth_unavailable)
-					} else {
-						pendingTlsHost = host
-						legacyCredentialLauncher.launch(intent)
 					}
 				}
 			}
@@ -316,7 +296,7 @@ fun SettingsConnectionOptionsScreen() {
 					SettingsToggleItem(
 						checked = tlsOverrideEnabled,
 						onCheckedChange = updateTlsOverride,
-						enabled = isHttpsServer,
+						enabled = isHttpsServer && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && activity != null,
 						shapes = SegmentedListItemDefaults.segmentedShapes(
 							index = 2,
 							count = 3

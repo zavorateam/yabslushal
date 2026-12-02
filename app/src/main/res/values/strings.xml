@@ -111,7 +111,7 @@
 	<string name="subtitle_audio_effects">Adjust how the music sounds</string>
 	<string name="subtitle_enable_ratings">Enable 5-star ratings for music</string>
 	<string name="subtitle_custom_headers">Additional information attached to each request</string>
-	<string name="subtitle_ignore_ssl_certificates">Requires your device PIN, pattern or password. Temporary for this HTTPS server while the app stays in the foreground. Hostname checks remain enabled.</string>
+	<string name="subtitle_ignore_ssl_certificates">Requires your device PIN, pattern or password. Temporary for this HTTPS server while the app stays in the foreground. Hostname checks remain enabled. Available on Android 11 and later.</string>
 	<string name="subtitle_enable_discord_integration">Show off on Discord what music you\'re currently listening to</string>
 	<string name="subtitle_download_location">Where new downloads are saved</string>
 	<string name="subtitle_sd_card_unavailable">No SD card detected; downloads will use internal storage</string>
@@ -200,6 +200,7 @@
 	<string name="notice_tls_override_https_only">This option is available only for HTTPS servers</string>
 	<string name="notice_tls_override_device_lock_required">Set a device PIN, pattern or password before enabling this option</string>
 	<string name="notice_tls_override_auth_unavailable">Device credential authentication is unavailable</string>
+	<string name="notice_tls_override_api_required">This feature requires Android 11 or later</string>
 
 	<string name="option_connection_options">Connection options</string>
 	<string name="subtitle_connection_options">Server URLs, proxy, &amp; custom headers</string>
