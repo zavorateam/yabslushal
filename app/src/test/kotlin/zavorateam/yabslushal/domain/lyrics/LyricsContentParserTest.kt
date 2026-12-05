@@ -108,6 +108,11 @@ class LyricsConfigTest {
 		val decoded = json.decodeFromString<LyricsConfig>(legacy)
 
 		assertEquals(LyricsConfig.DEFAULT_YANDEX_BASE_URL, decoded.yandexBaseUrl)
+		assertEquals(LyricsProvider.Id.SERVER_PROVIDED, decoded.providers.single().id)
+
+		val upgraded = json.encodeToString(decoded)
+		assertTrue(upgraded.contains("SERVER_PROVIDED"))
+		assertTrue(!upgraded.contains("SUBSONIC"))
 	}
 
 	@Test
