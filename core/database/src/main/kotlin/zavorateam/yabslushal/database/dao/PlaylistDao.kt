@@ -122,6 +122,11 @@ interface PlaylistDao {
 
 	@Transaction
 	suspend fun deleteObsoletePlaylists(remoteIds: Set<String>) {
+		if (!canPruneRemoteSnapshot(remoteIds)) {
+			Logger.w("PlaylistDao", "Ignoring empty remote playlist snapshot; preserving local data")
+			return
+		}
+
 		getAllPlaylistIds().forEach { localId ->
 			if (localId !in remoteIds && !localId.startsWith("local_")) {
 				Logger.w("PlaylistDao", "playlist $localId no longer exists remotely")
