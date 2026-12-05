@@ -47,7 +47,7 @@ Infrastructure failures outside lint/tests/build do not trigger a code revert. I
 
 ## Android release limitation
 
-The current release workflow builds artifacts and creates a **draft GitHub Release**. It does not deploy to Google Play, F-Droid, or installed devices, and it has no production health-check signal. A failed draft build is not published. An already installed Android APK cannot be remotely downgraded by GitHub Actions; a user-facing recovery requires a higher-versionCode hotfix release or a store-managed staged rollout/rollback mechanism.
+The current release workflow builds artifacts and creates a **draft GitHub Release**. Release signing secrets are available only on version-tag pushes; pull-request and upstream-sync builds do not receive them. It does not deploy to Google Play, F-Droid, or installed devices, and it has no production health-check signal. A failed draft build is not published. An already installed Android APK cannot be remotely downgraded by GitHub Actions; a user-facing recovery requires a higher-versionCode hotfix release or a store-managed staged rollout/rollback mechanism.
 
 For that reason, the automated rollback above restores the source branch after a confirmed master CI regression. It does not claim to roll back APKs already installed on phones.
 
