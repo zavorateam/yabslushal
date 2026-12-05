@@ -14,6 +14,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
@@ -90,6 +91,8 @@ class LyricsRepository(
 					rawContent = cached.rawContent
 				)
 			}
+		} catch (e: CancellationException) {
+			throw e
 		} catch (ex: Exception) {
 			Logger.w("LyricsRepository", "failed getting cached lyrics", ex)
 		}
@@ -162,6 +165,8 @@ class LyricsRepository(
 							)
 							lyricDao.insertLyrics(entity)
 						}
+					} catch (e: CancellationException) {
+						throw e
 					} catch (e: Exception) {
 						Logger.e("LyricRepository", "Failed to cache lyrics for ${song.title}", e)
 					}
@@ -171,6 +176,8 @@ class LyricsRepository(
 						rawContent = rawContentToCache
 					)
 				}
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				Logger.e("LyricRepository", "Provider ${id.name} failed!", e)
 				continue
@@ -197,6 +204,8 @@ class LyricsRepository(
 						} else {
 							throw Exception("unsuccessful status code ${response.status.value}")
 						}
+					} catch (ex: CancellationException) {
+						throw ex
 					} catch (ex: Exception) {
 						Logger.w("LyricsRepository", "failed fetching from provider $baseUrl", ex)
 					}
