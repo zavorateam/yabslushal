@@ -20,7 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun SettingsGroup(

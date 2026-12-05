@@ -9,7 +9,7 @@ package zavorateam.yabslushal.domain.sync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
 import zavorateam.yabslushal.domain.repository.DbRepository
@@ -25,7 +25,7 @@ class SyncCoordinator(
 	private val sessionManager: SessionManager
 ) {
 	private val mutex = Mutex()
-	private val fullSyncThreshold = 1.hours
+	private val fullSyncThreshold = 6.hours
 
 	val isLoggedIn: Boolean
 		get() = sessionManager.sessionState.value is SessionState.Authenticated

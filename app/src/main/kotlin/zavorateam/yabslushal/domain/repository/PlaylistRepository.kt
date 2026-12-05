@@ -8,6 +8,11 @@ package zavorateam.yabslushal.domain.repository
 
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import zavorateam.yabslushal.database.dao.PlaylistDao
 import zavorateam.yabslushal.database.mapper.toDomainModel
 import zavorateam.yabslushal.database.paging.createPagedFlow
@@ -20,6 +25,8 @@ class PlaylistRepository(
 	private val playlistDao: PlaylistDao,
 	private val dbRepository: DbRepository,
 ) {
+	private val playlistSyncLimit = Semaphore(8)
+
 	private suspend fun getLocalData(
 		listType: DomainPlaylistListType,
 		reversed: Boolean,
@@ -38,8 +45,15 @@ class PlaylistRepository(
 		reversed: Boolean,
 		filters: Set<DomainFilter> = emptySet()
 	): Flow<PagingData<DomainPlaylist>> {
-		dbRepository.syncPlaylists().getOrThrow().forEach { playlist ->
-			dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
+		val playlists = dbRepository.syncPlaylists().getOrThrow()
+		coroutineScope {
+			playlists.map { playlist ->
+				async {
+					playlistSyncLimit.withPermit {
+						dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
+					}
+				}
+			}.awaitAll()
 		}
 		return getLocalData(listType, reversed, filters)
 	}

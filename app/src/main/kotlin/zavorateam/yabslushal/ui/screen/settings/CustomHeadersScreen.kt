@@ -44,15 +44,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.playback.exoplayer.ExoStateHolder
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Add
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Edit
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Add
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Edit
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 

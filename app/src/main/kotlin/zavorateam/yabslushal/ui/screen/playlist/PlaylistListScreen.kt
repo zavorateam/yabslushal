@@ -43,16 +43,16 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.info_no_playlists_short
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.settings.BottomBarCollapseMode
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.dialog.DeletionDialog
 import zavorateam.yabslushal.ui.component.dialog.DeletionTarget
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.layout.ArtGrid
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
@@ -61,8 +61,8 @@ import zavorateam.yabslushal.ui.component.layout.RootTopBar
 import zavorateam.yabslushal.ui.component.layout.artGridPlaceholder
 import zavorateam.yabslushal.ui.component.snackbar.ErrorSnackBar
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Add
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Add
 import zavorateam.yabslushal.ui.navigation.PersistentViewModelStoreOwner
 import zavorateam.yabslushal.ui.screen.playlist.component.PlaylistListScreenGridItem
 import zavorateam.yabslushal.ui.screen.playlist.component.PlaylistListScreenListItem
@@ -86,7 +86,7 @@ fun PlaylistListScreen(
 			koinInject<PersistentViewModelStoreOwner>()
 		}
 	)
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
 	val lazyPagingItems = state.data?.items?.collectAsLazyPagingItems()
 	val selectedSorting by viewModel.selectedSorting.collectAsStateWithLifecycle()
@@ -203,7 +203,6 @@ fun PlaylistListScreen(
 						if (selectedViewMode == ListViewMode.Grid) {
 							PlaylistListScreenGridItem(
 								modifier = Modifier.animateItem(),
-								tab = "playlists",
 								playlist = playlist,
 								selected = playlist == state.data?.selected,
 								onSelect = {
@@ -224,7 +223,7 @@ fun PlaylistListScreen(
 									)
 								},
 								onAddToQueue = {
-									if (state.data?.selected != null) player.addToQueue(
+									if (state.data?.selected != null) player.appendQueue(
 										state.data?.selected as DomainSongCollection
 									)
 								},
@@ -252,7 +251,7 @@ fun PlaylistListScreen(
 									)
 								},
 								onAddToQueue = {
-									if (state.data?.selected != null) player.addToQueue(
+									if (state.data?.selected != null) player.appendQueue(
 										state.data?.selected as DomainSongCollection
 									)
 								},
@@ -277,7 +276,7 @@ fun PlaylistListScreen(
 		onClearError = { viewModel.clearError() }
 	)
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = { shareId = null }
 	)

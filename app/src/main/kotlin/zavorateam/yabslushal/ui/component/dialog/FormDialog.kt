@@ -40,10 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.dropUnlessResumed
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.navigation.PredictiveBackState
 import zavorateam.yabslushal.ui.navigation.rememberPredictiveBackState
-import zavorateam.yabslushal.ui.theme.defaultFont
 
 @Composable
 fun FormDialog(

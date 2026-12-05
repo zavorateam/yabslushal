@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSharedTransitionScope
 import zavorateam.yabslushal.domain.model.DomainAlbum
@@ -34,20 +35,22 @@ import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.navigation.Screen
-import zavorateam.yabslushal.ui.theme.defaultFont
 import zavorateam.yabslushal.ui.util.EmphasizedDecelerateEasing
 
 @Composable
 fun CollectionDetailScreenHeadingRow(
 	collection: DomainSongCollection,
-	tab: String,
 	titleAlpha: Float
 ) {
 	val backStack = LocalNavStack.current
-	val sharedTransitionKey = "${tab}-${collection.id}-cover"
+	val sharedTransitionKey = "${collection.id}-cover"
 	with(LocalSharedTransitionScope.current) {
 		CoverArt(
 			coverArtId = collection.coverArtId,
+			coverVersion = (collection as? DomainPlaylist)
+				?.modifiedAt
+				?.toEpochMilliseconds()
+				?.toString(),
 			contentDescription = collection.name,
 			modifier = Modifier
 				.widthIn(0.dp, 420.dp)

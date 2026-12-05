@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import zavorateam.yabslushal.domain.repository.SongRepository
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 
 class NowPlayingViewModel(
-    private val player: MediaPlayer,
+    private val player: PlayerRepository,
     private val songRepository: SongRepository
 ) : ViewModel(), KoinComponent {
 	val songIsStarred: StateFlow<Boolean>

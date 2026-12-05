@@ -41,8 +41,8 @@ import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.NestedTopBarDefaults
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.DragHandle
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.DragHandle
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem

@@ -22,6 +22,7 @@ import androidx.work.workDataOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -33,12 +34,13 @@ import zavorateam.yabslushal.database.dao.AlbumDao
 import zavorateam.yabslushal.database.dao.SyncActionDao
 import zavorateam.yabslushal.database.entity.SyncActionEntity
 import zavorateam.yabslushal.database.entity.SyncActionType
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
+import zavorateam.yabslushal.ui.core.SyncUiState
 import zavorateam.yabslushal.util.Logger
-import zavorateam.yabslushal.work.LibrarySyncWorker
-import zavorateam.yabslushal.work.SyncActionWorker
-import zavorateam.yabslushal.work.WorkKeys
-import zavorateam.yabslushal.work.WorkNames
+import zavorateam.yabslushal.domain.work.LibrarySyncWorker
+import zavorateam.yabslushal.domain.work.SyncActionWorker
+import zavorateam.yabslushal.domain.work.WorkKeys
+import zavorateam.yabslushal.domain.work.WorkNames
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -54,10 +56,13 @@ class SyncManager(
 	private val syncDao: SyncActionDao,
 	private val albumDao: AlbumDao,
 	private val sessionManager: SessionManager,
-	private val preferenceManager: PreferenceManager
+	private val preferenceManager: PreferenceManager,
 ) {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val workManager = WorkManager.getInstance(context)
+
+	val syncUiState: StateFlow<SyncUiState>
+		field = MutableStateFlow<SyncUiState>(SyncUiState.Idle)
 
 	init {
 		scope.launch {
@@ -67,6 +72,19 @@ class SyncManager(
 					startPeriodicSync()
 					schedulePendingActions()
 				}
+		}
+
+		scope.launch {
+			syncState.collect { state ->
+				if (state.isSyncing) {
+					syncUiState.value = SyncUiState.Syncing(
+						state.progress,
+						state.message
+					)
+				} else {
+					syncUiState.value = SyncUiState.Idle
+				}
+			}
 		}
 	}
 
@@ -117,7 +135,7 @@ class SyncManager(
 		Logger.i("SyncManager", "Scheduling periodic sync.")
 
 		val request =
-			PeriodicWorkRequestBuilder<LibrarySyncWorker>(15, TimeUnit.MINUTES)
+			PeriodicWorkRequestBuilder<LibrarySyncWorker>(6, TimeUnit.HOURS)
 				.setConstraints(networkConstraints())
 				.setInputData(
 					workDataOf(
@@ -135,7 +153,7 @@ class SyncManager(
 
 		workManager.enqueueUniquePeriodicWork(
 			WorkNames.LIBRARY_SYNC_PERIODIC,
-			ExistingPeriodicWorkPolicy.KEEP,
+			ExistingPeriodicWorkPolicy.UPDATE,
 			request
 		)
 	}
@@ -144,7 +162,6 @@ class SyncManager(
 		if (sessionManager.sessionState.value !is SessionState.Authenticated) return
 
 		schedulePeriodicWork()
-		preferenceManager.lastFullSyncTime = 0
 		enqueueManualSync(force = true)
 	}
 
@@ -185,10 +202,18 @@ class SyncManager(
 	fun enqueueAction(
 		actionType: SyncActionType,
 		itemId: String,
-		time: Instant = Clock.System.now()
+		time: Instant = Clock.System.now(),
+		content: String? = null
 	) {
 		scope.launch {
-			syncDao.enqueue(SyncActionEntity(actionType = actionType, itemId = itemId, time = time))
+			syncDao.enqueue(
+				action = SyncActionEntity(
+					actionType = actionType,
+					itemId = itemId,
+					content = content,
+					time = time
+				)
+			)
 			scheduleActionWorker()
 		}
 	}

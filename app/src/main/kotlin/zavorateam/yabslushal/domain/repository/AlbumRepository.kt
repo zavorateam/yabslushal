@@ -7,19 +7,23 @@
 package zavorateam.yabslushal.domain.repository
 
 import androidx.paging.PagingData
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.map
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlin.random.Random
+import kotlin.time.Clock
 import zavorateam.yabslushal.database.dao.AlbumDao
 import zavorateam.yabslushal.database.dao.LetterCount
 import zavorateam.yabslushal.database.entity.SyncActionType
 import zavorateam.yabslushal.database.mapper.toDomainModel
-import zavorateam.yabslushal.database.paging.createPagedFlow
 import zavorateam.yabslushal.database.query.getAlbumLetterCountsQuery
 import zavorateam.yabslushal.database.query.toSqlQuery
 import zavorateam.yabslushal.domain.manager.session.SyncManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainFilter
-import kotlin.time.Clock
 
 class AlbumRepository(
 	private val albumDao: AlbumDao,
@@ -28,25 +32,25 @@ class AlbumRepository(
 ) {
 	suspend fun getAlbumById(id: String) = albumDao.getAlbumById(id)?.toDomainModel()
 
-	private suspend fun getLocalData(
+	private fun getLocalData(
 		listType: DomainAlbumListType,
 		reversed: Boolean,
 		filters: Set<DomainFilter> = emptySet()
-	): Flow<PagingData<DomainAlbum>> = createPagedFlow(
-		isRandom = (listType == DomainAlbumListType.Random),
-		getRandomIds = {
-			albumDao.getAlbumIdsByQuery(
-				listType.toSqlQuery(
-					filters = filters,
-					idsOnly = true
+	): Flow<PagingData<DomainAlbum>> {
+		val randomSeed = if (listType == DomainAlbumListType.Random) {
+			Random.nextInt(1, Int.MAX_VALUE)
+		} else {
+			1
+		}
+		return Pager(
+			config = PagingConfig(pageSize = 20, maxSize = 100),
+			pagingSourceFactory = {
+				albumDao.getAlbumsByQuery(
+					listType.toSqlQuery(reversed, filters, randomSeed)
 				)
-			)
-		},
-		getEntityId = { it.album.albumId },
-		fetchByIds = albumDao::getAlbumsByIds,
-		getStandardQuery = { albumDao.getAlbumsByQuery(listType.toSqlQuery(reversed, filters)) },
-		toDomain = { it.toDomainModel() }
-	)
+			}
+		).flow.map { pagingData -> pagingData.map { it.toDomainModel() } }
+	}
 
 	private suspend fun refreshLocalData(
 		listType: DomainAlbumListType,

@@ -20,15 +20,15 @@ import coil3.compose.AsyncImage
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
-import dev.zt64.subsonic.api.model.ChatMessage
+import zavorateam.yabslushal.domain.model.DomainChatMessage
 import org.koin.compose.koinInject
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import coil3.compose.LocalPlatformContext as LocalCoilPlatformContext
 
 @Composable
 fun ChatMessageItem(
-	message: ChatMessage
+	message: DomainChatMessage
 ) {
 	val coilPlatformContext = LocalCoilPlatformContext.current
 
@@ -41,7 +41,7 @@ fun ChatMessageItem(
 			preferenceManager.customHeadersMap().forEach { (key, value) -> add(key, value) }
 		}.build()
 		ImageRequest.Builder(coilPlatformContext)
-			.data(sessionManager.api.getAvatarUrl(username = message.username, auth = true))
+			.data(sessionManager.api.getAvatarUrl(message.username))
 			.httpHeaders(networkHeaders)
 			.build()
 	}

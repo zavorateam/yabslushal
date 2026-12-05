@@ -37,15 +37,15 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.manager.playback.EqualizerManager
 import zavorateam.yabslushal.domain.model.settings.EqualizerMode
-import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Refresh
 import zavorateam.yabslushal.ui.component.common.VerticalSlider
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Refresh
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsChoiceItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
+import zavorateam.yabslushal.ui.util.label
 
 @Composable
 fun SettingsEqualizerScreen() {
@@ -98,8 +98,7 @@ fun SettingsEqualizerScreen() {
 							}
 						},
 						content = { Text(stringResource(R.string.option_equalizer_mode)) },
-						label = { stringResource(it.displayName) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+						label = { it.label() }
 					)
 				}
 

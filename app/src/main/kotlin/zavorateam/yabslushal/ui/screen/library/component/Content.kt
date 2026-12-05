@@ -39,12 +39,11 @@ import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.settings.LibraryLayoutConfig
 import zavorateam.yabslushal.domain.model.settings.LibrarySection
 import zavorateam.yabslushal.ui.component.layout.horizontalSection
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Heart
-import zavorateam.yabslushal.ui.icons.outlined.History
-import zavorateam.yabslushal.ui.icons.outlined.LibraryAdd
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
-import zavorateam.yabslushal.ui.icons.outlined.Shuffle
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.History
+import zavorateam.yabslushal.icons.outlined.LibraryAdd
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
+import zavorateam.yabslushal.icons.outlined.Star
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.album.component.AlbumListScreenGridItem
 import zavorateam.yabslushal.ui.screen.artist.ArtistListScreenGridItem
@@ -129,7 +128,7 @@ fun LibraryScreenContent(
 			start = false
 		)
 		libraryScreenOverviewButton(
-			icon = Icons.Outlined.Heart,
+			icon = Icons.Outlined.Star,
 			label = R.string.option_sort_starred,
 			destination = Screen.Starred(),
 			start = true
@@ -234,7 +233,6 @@ private fun LazyGridScope.librarySection(
 		) { album ->
 			AlbumListScreenGridItem(
 				modifier = Modifier.animateItem().width(150.dp),
-				tab = "library",
 				album = album,
 				selected = album == selectedAlbum,
 				starred = selectedAlbumIsStarred,
@@ -257,7 +255,6 @@ private fun LazyGridScope.librarySection(
 		) { playlist ->
 			PlaylistListScreenGridItem(
 				modifier = Modifier.animateItem().width(150.dp),
-				tab = "library",
 				playlist = playlist,
 				selected = playlist == selectedPlaylist,
 				onSelect = { onSelectPlaylist(playlist) },
@@ -277,7 +274,6 @@ private fun LazyGridScope.librarySection(
 		) { artist ->
 			ArtistListScreenGridItem(
 				modifier = Modifier.animateItem().width(150.dp),
-				tab = "library",
 				artist = artist,
 				selected = artist == selectedArtist,
 				selectedArtistAlbums = selectedArtistAlbums,

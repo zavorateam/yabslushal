@@ -32,10 +32,10 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSheetState
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.settings.ToolbarPosition
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.ErrorBox
 import zavorateam.yabslushal.ui.component.layout.SheetScaffold
 import zavorateam.yabslushal.ui.core.UiState
@@ -56,7 +56,7 @@ fun LyricsScreen(
 ) {
 	val backStack = LocalNavStack.current
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 
 	val viewModel = koinViewModel<LyricsScreenViewModel>(

@@ -32,25 +32,25 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.dropUnlessResumed
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.BottomNavigation
+import zavorateam.yabslushal.icons.filled.Info
+import zavorateam.yabslushal.icons.filled.Palette
+import zavorateam.yabslushal.icons.filled.Play
+import zavorateam.yabslushal.icons.outlined.AccountCircle
+import zavorateam.yabslushal.icons.outlined.ChevronForward
+import zavorateam.yabslushal.icons.outlined.Code
+import zavorateam.yabslushal.icons.outlined.DataTable
+import zavorateam.yabslushal.icons.outlined.Note
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.BottomNavigation
-import zavorateam.yabslushal.ui.icons.filled.Info
-import zavorateam.yabslushal.ui.icons.filled.Palette
-import zavorateam.yabslushal.ui.icons.filled.Play
-import zavorateam.yabslushal.ui.icons.outlined.AccountCircle
-import zavorateam.yabslushal.ui.icons.outlined.ChevronForward
-import zavorateam.yabslushal.ui.icons.outlined.Code
-import zavorateam.yabslushal.ui.icons.outlined.DataTable
-import zavorateam.yabslushal.ui.icons.outlined.Note
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
-import zavorateam.yabslushal.ui.theme.defaultFont
 
 @Composable
 fun SettingsScreen() {
@@ -127,8 +127,7 @@ fun SettingsScreen() {
 					destination = Screen.Settings.About,
 					icon = Icons.Filled.Info,
 					title = R.string.title_about,
-					subtitle = R.string.subtitle_about,
-					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+					subtitle = R.string.subtitle_about
 				)
 			}
 		}
@@ -142,7 +141,7 @@ private fun PageRow(
 	iconSize: Dp = 22.dp,
 	title: Int,
 	subtitle: Int,
-	shapes: ListItemShapes
+	shapes: ListItemShapes = SegmentedListItemDefaults.segmentedShapes()
 ) {
 	val backStack = LocalNavStack.current
 	val preferenceManager = koinInject<PreferenceManager>()

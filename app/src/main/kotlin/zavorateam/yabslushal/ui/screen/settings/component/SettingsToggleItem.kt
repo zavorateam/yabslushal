@@ -20,15 +20,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
+import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 
 @Composable
 fun SettingsToggleItem(
 	checked: Boolean,
 	onCheckedChange: (Boolean) -> Unit,
 	enabled: Boolean = true,
-	shapes: ListItemShapes,
+	shapes: ListItemShapes = SegmentedListItemDefaults.segmentedShapes(),
 	contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
 	isDividerShown: Boolean = false,
 	supportingContent: @Composable (() -> Unit)? = null,

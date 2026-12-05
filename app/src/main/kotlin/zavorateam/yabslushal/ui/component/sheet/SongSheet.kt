@@ -39,39 +39,43 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadStatus
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
+import zavorateam.yabslushal.designsystem.theme.positive
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.domain.manager.playback.SleepTimerManager
 import zavorateam.yabslushal.domain.manager.playback.SleepTimerMode
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.canUserShare
+import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
 import zavorateam.yabslushal.domain.model.DomainExplicitStatus
 import zavorateam.yabslushal.domain.model.DomainSong
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
 import zavorateam.yabslushal.ui.component.common.RatingRow
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Heart
-import zavorateam.yabslushal.ui.icons.outlined.Album
-import zavorateam.yabslushal.ui.icons.outlined.Artist
-import zavorateam.yabslushal.ui.icons.outlined.Bedtime
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.Info
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistRemove
-import zavorateam.yabslushal.ui.icons.outlined.Queue
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
-import zavorateam.yabslushal.ui.icons.outlined.Share
-import zavorateam.yabslushal.ui.icons.outlined.Speed
-import zavorateam.yabslushal.ui.icons.outlined.Heart
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Heart
+import zavorateam.yabslushal.icons.outlined.Heart
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.outlined.Album
+import zavorateam.yabslushal.icons.outlined.Artist
+import zavorateam.yabslushal.icons.outlined.Bedtime
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.Info
+import zavorateam.yabslushal.icons.outlined.InstantMix
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
+import zavorateam.yabslushal.icons.outlined.PlaylistRemove
+import zavorateam.yabslushal.icons.outlined.Queue
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
+import zavorateam.yabslushal.icons.outlined.Share
+import zavorateam.yabslushal.icons.outlined.Speed
+import zavorateam.yabslushal.icons.outlined.Star
 import zavorateam.yabslushal.ui.navigation.Screen
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
-import zavorateam.yabslushal.ui.theme.positive
 import zavorateam.yabslushal.ui.util.InlineExplicitIcon
 import zavorateam.yabslushal.ui.util.buildSongInfoString
 import zavorateam.yabslushal.ui.util.label
@@ -88,6 +92,7 @@ fun SongSheet(
 	onShare: (() -> Unit)? = null,
 	onPlayNext: (() -> Unit)? = null,
 	onAddToQueue: (() -> Unit)? = null,
+	onInstantMix: (() -> Unit)? = null,
 	onTrackInfo: (() -> Unit)? = null,
 	onViewAlbum: (() -> Unit)? = null,
 	onViewArtist: (() -> Unit)? = null,
@@ -108,6 +113,9 @@ fun SongSheet(
 	val preferenceManager = koinInject<PreferenceManager>()
 	val sessionManager = koinInject<SessionManager>()
 
+	val reachability = koinInject<ReachabilityFlow>()
+	val isReachable by reachability.isReachable.collectAsStateWithLifecycle()
+
 	val sleepTimerManager = koinInject<SleepTimerManager>()
 	val sleepTimerMode by sleepTimerManager.mode.collectAsStateWithLifecycle()
 	val contentPadding = PaddingValues(horizontal = 16.dp)
@@ -118,7 +126,7 @@ fun SongSheet(
 
 	val backStack = LocalNavStack.current
 
-	YabslushalTheme(colorScheme) {
+	NavicTheme(colorScheme) {
 		val colors = ListItemDefaults.colors(
 			containerColor = Color.Transparent,
 			trailingIconColor = MaterialTheme.colorScheme.onSurface,
@@ -328,6 +336,20 @@ fun SongSheet(
 						},
 						colors = colors,
 						contentPadding = contentPadding
+					)
+				}
+
+				if (onInstantMix != null) {
+					ListItem(
+						content = { Text(stringResource(R.string.action_instant_mix)) },
+						leadingContent = { Icon(Icons.Outlined.InstantMix, null) },
+						onClick = {
+							onInstantMix()
+							onDismissRequest()
+						},
+						colors = colors,
+						contentPadding = contentPadding,
+						enabled = isReachable
 					)
 				}
 

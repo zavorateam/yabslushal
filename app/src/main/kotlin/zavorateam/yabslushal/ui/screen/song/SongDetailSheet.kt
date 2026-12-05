@@ -35,7 +35,7 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.screen.song.component.SongDetailScreenInfoRow
 import zavorateam.yabslushal.ui.screen.song.viewmodel.SongDetailViewModel
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 
 @Composable
@@ -56,7 +56,7 @@ fun SongDetailSheet(
 	val activeCoverArtId = if (initialCoverArtId.isNullOrEmpty()) song?.coverArtId else initialCoverArtId
 	val colorScheme = if (useSongTheme) rememberColorSchemeFromCoverArt(activeCoverArtId) else null
 
-	YabslushalTheme(colorScheme) {
+	NavicTheme(colorScheme) {
 		Surface(
 			modifier = Modifier.fillMaxSize(),
 			color = MaterialTheme.colorScheme.surface

@@ -34,7 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSnackBarState
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.ui.ShareManager
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable

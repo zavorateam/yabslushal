@@ -48,12 +48,12 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.domain.model.settings.NavbarConfig
 import zavorateam.yabslushal.domain.model.settings.NavbarTab
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.CoverArt
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Note
-import zavorateam.yabslushal.ui.icons.outlined.Menu
-import zavorateam.yabslushal.ui.icons.outlined.MenuOpen
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Note
+import zavorateam.yabslushal.icons.outlined.Menu
+import zavorateam.yabslushal.icons.outlined.MenuOpen
 import zavorateam.yabslushal.ui.navigation.NavigationTab
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.NavtabsViewModel
@@ -129,7 +129,7 @@ private fun SideBarMiniPlayer(
 ) {
 	val backStack = LocalNavStack.current
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 	val song = playerState.currentSong
 

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,14 +40,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
+import zavorateam.yabslushal.ui.component.dialog.AlertDialog
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Add
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Edit
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Add
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Edit
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 

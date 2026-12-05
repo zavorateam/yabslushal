@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,14 +36,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.screen.stats.viewmodel.StatisticsState
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 import zavorateam.yabslushal.util.toSummaryString
 import kotlin.time.Duration
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StatisticsOverviewCard(
 	modifier: Modifier = Modifier,

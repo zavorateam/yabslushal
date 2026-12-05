@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.materialkolor.ktx.darken
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.KeyboardArrowDown
-import zavorateam.yabslushal.ui.icons.outlined.Refresh
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.KeyboardArrowDown
+import zavorateam.yabslushal.icons.outlined.Refresh
 import zavorateam.yabslushal.util.Logger
 
 @Composable

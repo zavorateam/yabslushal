@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zavorateam.yabslushal.database.dao.SyncActionDao
-import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.manager.session.SyncManager
+import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
 import zavorateam.yabslushal.domain.repository.DbRepository
 import zavorateam.yabslushal.domain.sync.SyncCoordinator
 
@@ -80,10 +80,6 @@ class SettingsDataStorageViewModel(
 			syncDao.clearAllActions()
 			pendingActionCount.value = 0
 		}
-	}
-
-	fun clearAllDownloads() {
-		downloadManager.clearAllDownloads()
 	}
 
 	fun cancelLibraryDownload() {

@@ -33,7 +33,7 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.info_no_genres
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.layout.ArtGrid
@@ -123,7 +123,6 @@ fun GenreListScreen(
 				if (itemCount > 0 && genresLazyItems != null) {
 					items(itemCount) { index ->
 						GenreListScreenCard(
-							modifier = Modifier.animateItem(),
 							genre = genresLazyItems[index] ?: return@items
 						)
 					}

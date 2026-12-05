@@ -35,19 +35,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
+import zavorateam.yabslushal.domain.manager.session.isJellyfin
+import zavorateam.yabslushal.domain.manager.session.supportsExtension
 import zavorateam.yabslushal.domain.model.settings.StreamingQuality
 import zavorateam.yabslushal.domain.model.settings.description
+import zavorateam.yabslushal.domain.server.ServerExtension
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Info
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Info
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsRadioItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
+import zavorateam.yabslushal.ui.util.label
 
 @Composable
 fun SettingsStreamingQualityScreen() {
@@ -56,7 +60,8 @@ fun SettingsStreamingQualityScreen() {
 	val reachability = koinInject<ReachabilityFlow>()
 	val isReachable by reachability.isReachable.collectAsStateWithLifecycle()
 	val isMetered by reachability.isMetered.collectAsStateWithLifecycle()
-	val supportsTranscoding by sessionManager.supportsTranscoding.collectAsStateWithLifecycle()
+	val supportsTranscodeOffset = sessionManager.isJellyfin()
+		|| sessionManager.supportsExtension(ServerExtension.OPENSUBSONIC_TRANSCODE_OFFSET)
 
 	Scaffold(
 		topBar = { NestedTopBar({ Text(stringResource(R.string.title_streaming_quality)) }) }
@@ -70,7 +75,7 @@ fun SettingsStreamingQualityScreen() {
 					.verticalScroll(rememberScrollState())
 					.padding(horizontal = 16.dp)
 			) {
-				AnimatedVisibility(visible = !supportsTranscoding) {
+				AnimatedVisibility(visible = !supportsTranscodeOffset) {
 					Row(
 						modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
 						horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -81,7 +86,7 @@ fun SettingsStreamingQualityScreen() {
 							tint = MaterialTheme.colorScheme.onSurfaceVariant
 						)
 						Text(
-							stringResource(R.string.info_transcoding_unsupported),
+							stringResource(R.string.info_transcode_streaming_unsupported),
 							color = MaterialTheme.colorScheme.onSurfaceVariant,
 							style = MaterialTheme.typography.bodyMedium
 						)
@@ -105,7 +110,7 @@ fun SettingsStreamingQualityScreen() {
 						RadioButtons(
 							value = preferenceManager.streamingQualityWifi,
 							onChangeValue = { preferenceManager.streamingQualityWifi = it },
-							enabled = supportsTranscoding
+							enabled = supportsTranscodeOffset
 						)
 					}
 				}
@@ -127,7 +132,7 @@ fun SettingsStreamingQualityScreen() {
 						RadioButtons(
 							value = preferenceManager.streamingQualityCellular,
 							onChangeValue = { preferenceManager.streamingQualityCellular = it },
-							enabled = supportsTranscoding
+							enabled = supportsTranscodeOffset
 						)
 					}
 				}
@@ -138,15 +143,14 @@ fun SettingsStreamingQualityScreen() {
 				) {
 					SettingsToggleItem(
 						checked = preferenceManager.isAdvancedTranscodingActive,
-						enabled = supportsTranscoding,
+						enabled = supportsTranscodeOffset,
 						onCheckedChange = { preferenceManager.isAdvancedTranscodingActive = it },
-						content = { Text(stringResource(R.string.option_stream_custom_quality)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+						content = { Text(stringResource(R.string.option_stream_custom_quality)) }
 					)
 				}
 
 				AnimatedVisibility(visible = preferenceManager.isAdvancedTranscodingActive) {
-					CustomOptions(enabled = supportsTranscoding)
+					CustomOptions(enabled = supportsTranscodeOffset)
 				}
 
 				Row(
@@ -182,7 +186,7 @@ private fun RadioButtons(
 			selected = selected,
 			onClick = { onChangeValue(quality) },
 			enabled = enabled,
-			content = { Text(stringResource(quality.displayName)) },
+			content = { Text(quality.label()) },
 			supportingContent = {
 				quality.description()?.let { description ->
 					AnimatedVisibility(visible = selected) {

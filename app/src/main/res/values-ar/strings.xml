@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Navic, a Subsonic music streaming app for Android
+  ~ Copyright (c) 2026 paige
+  ~ SPDX-License-Identifier: GPL-3.0-only
+  -->
+
 <resources>
 	<string name="title_library">المكتبة</string>
 	<string name="title_playlists">قوايم التشغيل</string>
@@ -94,8 +100,6 @@
 	<string name="option_mini_player_style_detached">منفصل</string>
 	<string name="option_mini_player_progress_style">شكل شريط التقدم</string>
 	<string name="option_mini_player_progress_style_hidden">مخفي</string>
-	<string name="option_mini_player_progress_style_visible">ظاهر</string>
-	<string name="option_mini_player_progress_style_seekable">قابل للتحريك</string>
 	<string name="theme_dynamic">ديناميكي</string>
 	<string name="theme_seeded">ملون</string>
 	<string name="theme_ios">كوبرتينو</string>
@@ -105,16 +109,28 @@
 	<string name="theme_mode_dark">داكن</string>
 	<string name="theme_mode_light">فاتح</string>
 	<plurals name="count_songs">
-		<item quantity="one">مفيش أغاني</item>
-		<item quantity="other">أغنية واحدة</item>
+		<item quantity="zero">لا توجد أغانٍ</item>
+		<item quantity="one">%1$d أغنية</item>
+		<item quantity="two">أغنيتان</item>
+		<item quantity="few">%1$d أغانٍ</item>
+		<item quantity="many">%1$d أغنية</item>
+		<item quantity="other">%1$d أغنية</item>
 	</plurals>
 	<plurals name="count_albums">
-		<item quantity="one">مفيش ألبومات</item>
-		<item quantity="other">ألبوم واحد</item>
+		<item quantity="zero">لا توجد ألبومات</item>
+		<item quantity="one">%1$d ألبوم</item>
+		<item quantity="two">ألبومان</item>
+		<item quantity="few">%1$d ألبومات</item>
+		<item quantity="many">%1$d ألبومًا</item>
+		<item quantity="other">%1$d ألبوم</item>
 	</plurals>
 	<plurals name="count_artists">
-		<item quantity="one">مفيش فنانين</item>
-		<item quantity="other">فنان واحد</item>
+		<item quantity="zero">لا يوجد فنانون</item>
+		<item quantity="one">%1$d فنان</item>
+		<item quantity="two">فنانان</item>
+		<item quantity="few">%1$d فنانين</item>
+		<item quantity="many">%1$d فنانًا</item>
+		<item quantity="other">%1$d فنان</item>
 	</plurals>
 	<string name="action_ok">تمام</string>
 	<string name="action_play">شغّل</string>
@@ -153,7 +169,7 @@
 	<string name="notice_deleted_share">اتحذفت المشاركة.</string>
 	<string name="notice_copied">اتنسخ للحافظة.</string>
 	<string name="notice_expiry">هتنتهي في %1$s.</string>
-	<string name="notice_loading_lyrics">الكلمات بتتحمل...\nممكن تاخد وقت شوية.</string>
+	<string name="notice_loading_lyrics">الكلمات بتتحمل…\nممكن تاخد وقت شوية.</string>
 	<string name="info_app_version">نافيك %1$s</string>
 	<string name="info_action_is_permanent">الإجراء ده مش هيتراجع عنه</string>
 	<string name="info_error">فيه حاجة غلط حصلت.</string>
@@ -181,7 +197,6 @@
 	<string name="info_track_path">المسار</string>
 	<string name="info_track_replay_gain">ReplayGain الأغنية</string>
 	<string name="info_album_replay_gain">ReplayGain الألبوم</string>
-	<string name="info_track_replay_gain_effective">قيمة ReplayGain الفعلية</string>
 	<string name="info_shared_by">اتشارك من %1$s</string>
 	<string name="info_share_expires_in">هتنتهي في %1$s</string>
 	<string name="info_share_expired">خلصت</string>

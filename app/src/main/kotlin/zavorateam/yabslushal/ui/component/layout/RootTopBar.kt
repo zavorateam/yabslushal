@@ -28,13 +28,12 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.domain.model.settings.NavbarConfig
 import zavorateam.yabslushal.domain.model.settings.NavbarTab
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.AccountCircle
+import zavorateam.yabslushal.icons.outlined.Search
 import zavorateam.yabslushal.ui.component.common.TooltipBox
 import zavorateam.yabslushal.ui.component.sheet.AccountSheet
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Settings
-import zavorateam.yabslushal.ui.icons.outlined.AccountCircle
-import zavorateam.yabslushal.ui.icons.outlined.Search
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.NavtabsViewModel
 
@@ -94,17 +93,6 @@ private fun Actions(
 					contentDescription = stringResource(R.string.title_search)
 				)
 			}
-		}
-	}
-
-	TooltipBox(stringResource(R.string.title_settings)) {
-		IconButton(onClick = dropUnlessResumed {
-			backStack.add(Screen.Settings.Root)
-		}) {
-			Icon(
-				imageVector = Icons.Filled.Settings,
-				contentDescription = stringResource(R.string.title_settings)
-			)
 		}
 	}
 

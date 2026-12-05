@@ -63,16 +63,17 @@ import dev.zt64.compose.pipette.HsvColor
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.Theme
 import zavorateam.yabslushal.domain.model.settings.ThemeMode
+import zavorateam.yabslushal.preferences.PreferenceManager
+import zavorateam.yabslushal.preferences.colorScheme
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.common.TooltipBox
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.sheet.ColorPickerSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Picker
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Picker
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsChoiceItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
@@ -105,8 +106,7 @@ fun SettingsThemesScreen() {
 						selectedChoice = preferenceManager.themeMode,
 						onChoiceSelected = { preferenceManager.themeMode = it },
 						content = { Text(stringResource(R.string.title_theme_mode)) },
-						label = { stringResource(it.title) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+						label = { it.label() }
 					)
 				}
 
@@ -115,7 +115,6 @@ fun SettingsThemesScreen() {
 					val count = if (isSeeded) 5 else 2
 
 					SegmentedListItem(
-						onClick = {},
 						content = {
 							LazyRow(
 								modifier = Modifier
@@ -257,7 +256,7 @@ private fun ThemeCard(
 	onSelect: () -> Unit
 ) {
 	val colorScheme = theme.colorScheme()
-	val title = stringResource(theme.title)
+	val title = theme.label()
 
 	TooltipBox(title) {
 		BaseCard(

@@ -1,22 +1,24 @@
-name: Checks
+name: Repository checks
 
 on:
   push:
+    branches: ['**']
     paths:
-      - "**/gradle-wrapper.jar"
-      - ".github/workflows/checks.yml"
+      - '**/gradle-wrapper.jar'
+      - '.github/workflows/checks.yml'
   pull_request:
     paths:
-      - "**/gradle-wrapper.jar"
+      - '**/gradle-wrapper.jar'
+      - '.github/workflows/checks.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  validation:
+  wrapper-validation:
     name: Validate Gradle Wrapper
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run wrapper validation
-        uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4

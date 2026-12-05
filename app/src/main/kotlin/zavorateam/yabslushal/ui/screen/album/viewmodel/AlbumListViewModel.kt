@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import zavorateam.yabslushal.database.dao.LetterCount
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
 import zavorateam.yabslushal.domain.model.DomainAlbum
@@ -75,6 +75,12 @@ class AlbumListViewModel(
 			val selection = selected ?: return@launch
 			if (isStarred) repository.starAlbum(selection.id) else repository.unstarAlbum(selection.id)
 			refreshAlbums(false)
+		}
+	}
+
+	fun withAlbumSongs(albumId: String, action: (DomainAlbum) -> Unit) {
+		launch {
+			repository.getAlbumById(albumId)?.let(action)
 		}
 	}
 

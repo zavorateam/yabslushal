@@ -31,9 +31,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Check
-import zavorateam.yabslushal.ui.icons.outlined.Copy
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Check
+import zavorateam.yabslushal.icons.outlined.Copy
 import kotlin.time.Duration.Companion.seconds
 
 @Composable

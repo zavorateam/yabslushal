@@ -6,6 +6,7 @@
 
 package zavorateam.yabslushal.ui.screen.settings
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +31,7 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
@@ -43,6 +44,7 @@ import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem
+import zavorateam.yabslushal.util.MiscUtils
 
 @Composable
 fun SettingsDeveloperScreen() {
@@ -75,6 +77,8 @@ fun SettingsDeveloperScreen() {
 					.padding(horizontal = 16.dp),
 				verticalArrangement = Arrangement.spacedBy(SettingsGroupDefaults.GapBetweenGroups)
 			) {
+				val context = koinInject<Context>()
+
 				SettingsGroup {
 					SettingsNavItem(
 						onClick = {
@@ -101,13 +105,20 @@ fun SettingsDeveloperScreen() {
 					SegmentedListItem(
 						onClick = { snackBarManager.notify(R.string.action_test_snack_bar) },
 						content = { Text(stringResource(R.string.action_test_snack_bar)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2)
+						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 3)
 					)
 					SegmentedListItem(
 						onClick = { exceptionConfirmationShown = true },
 						content = { Text(stringResource(R.string.action_test_exception_handler)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
+						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 3),
 						colors = SegmentedListItemDefaults.segmentedErrorColors()
+					)
+					SegmentedListItem(
+						onClick = {
+							MiscUtils.triggerRebirth(context)
+						},
+						content = { Text(stringResource(R.string.action_restart_application)) },
+						shapes = SegmentedListItemDefaults.segmentedShapes(index = 2, count = 3)
 					)
 				}
 			}

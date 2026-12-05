@@ -38,10 +38,10 @@ import zavorateam.yabslushal.domain.manager.runtime.NotificationManager
 import zavorateam.yabslushal.domain.manager.runtime.StorageManager
 import zavorateam.yabslushal.domain.model.settings.DownloadStorage
 import zavorateam.yabslushal.util.Logger
-import zavorateam.yabslushal.work.DownloadMigrationWorker
-import zavorateam.yabslushal.work.DownloadWorker
-import zavorateam.yabslushal.work.WorkKeys
-import zavorateam.yabslushal.work.WorkNames
+import zavorateam.yabslushal.domain.work.DownloadMigrationWorker
+import zavorateam.yabslushal.domain.work.DownloadWorker
+import zavorateam.yabslushal.domain.work.WorkKeys
+import zavorateam.yabslushal.domain.work.WorkNames
 import java.io.File
 import java.util.concurrent.TimeUnit
 

@@ -27,12 +27,12 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalSnackBarState
 import zavorateam.yabslushal.domain.manager.ui.ShareManager
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.MoreVert
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.NestedTopBarButtonDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBarDefaults
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.MoreVert
 import zavorateam.yabslushal.util.Logger
 
 @Composable

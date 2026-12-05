@@ -49,11 +49,11 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.manager.ui.LogManager
 import zavorateam.yabslushal.domain.parser.LogLine
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.ArrowDown
+import zavorateam.yabslushal.icons.outlined.Delete
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.ArrowDown
-import zavorateam.yabslushal.ui.icons.outlined.Delete
 
 @Composable
 fun SettingsLogsScreen() {

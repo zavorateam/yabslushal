@@ -6,6 +6,8 @@
 
 package zavorateam.yabslushal.domain.lyrics
 
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -76,9 +78,9 @@ class LyricsConfigTest {
 	@Test
 	fun `default config enables subsonic and lists yandex provider`() {
 		val config = LyricsConfig.Default
-		val subsonic = config.providers.first { it.id == LyricsProvider.Id.SUBSONIC }
+		val serverProvided = config.providers.first { it.id == LyricsProvider.Id.SERVER_PROVIDED }
 
-		assertTrue(subsonic.enabled)
+		assertTrue(serverProvided.enabled)
 		assertTrue(config.providers.any { it.id == LyricsProvider.Id.YANDEX })
 		assertEquals("yandex provider is opt in", false, config.providers.first { it.id == LyricsProvider.Id.YANDEX }.enabled)
 	}
@@ -106,6 +108,11 @@ class LyricsConfigTest {
 		val decoded = json.decodeFromString<LyricsConfig>(legacy)
 
 		assertEquals(LyricsConfig.DEFAULT_YANDEX_BASE_URL, decoded.yandexBaseUrl)
+		assertEquals(LyricsProvider.Id.SERVER_PROVIDED, decoded.providers.single().id)
+
+		val upgraded = json.encodeToString(decoded)
+		assertTrue(upgraded.contains("SERVER_PROVIDED"))
+		assertTrue(!upgraded.contains("SUBSONIC"))
 	}
 
 	@Test

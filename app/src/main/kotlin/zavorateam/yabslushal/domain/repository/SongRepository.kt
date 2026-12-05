@@ -13,6 +13,7 @@ import zavorateam.yabslushal.database.entity.SyncActionType
 import zavorateam.yabslushal.database.mapper.toDomainModel
 import zavorateam.yabslushal.database.paging.createPagedFlow
 import zavorateam.yabslushal.database.query.toSqlQuery
+import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SyncManager
 import zavorateam.yabslushal.domain.mix.MixItUpEngine
 import zavorateam.yabslushal.domain.mix.MixTempo
@@ -24,9 +25,28 @@ import kotlin.time.Clock
 class SongRepository(
 	private val songDao: SongDao,
 	private val dbRepository: DbRepository,
-	private val syncManager: SyncManager
+	private val syncManager: SyncManager,
+	private val sessionManager: SessionManager
 ) {
 	suspend fun getSongById(id: String) = songDao.getSongById(id)?.toDomainModel()
+
+	suspend fun getAppearsOnSongsForArtist(
+		artistId: String,
+		artistName: String,
+		excludedAlbumIds: List<String>
+	): List<DomainSong> {
+		return songDao.getAppearsOnSongsForArtist(artistId, artistName, excludedAlbumIds)
+			.map { it.toDomainModel() }
+	}
+
+	suspend fun getSimilarSongs(songId: String, count: Int = 50): Result<List<DomainSong>> =
+		runCatching {
+			sessionManager.api.getSimilarSongs(songId, count)
+		}
+
+	suspend fun getSongsByIds(ids: List<String>) = ids.chunked(500)
+		.flatMap { songDao.getSongsByIds(it) }
+		.map { it.toDomainModel() }
 
 	suspend fun getRandomSongsList(count: Int): List<DomainSong> {
 		return songDao.getRandomSongsList(count).map { it.toDomainModel() }
@@ -34,7 +54,7 @@ class SongRepository(
 
 	/** Genres present in the local library, for the Mix It Up filter dialog. */
 	suspend fun getGenres(): List<String> = songDao.getDistinctGenres()
-		.filter { isReadable(it) }
+		.filter(::isReadable)
 		.distinct()
 		.sorted()
 
@@ -42,51 +62,43 @@ class SongRepository(
 	suspend fun getMoods(): List<String> = songDao.getPackedMoods()
 		?.split("||")
 		.orEmpty()
-		.filter { isReadable(it) }
+		.filter(::isReadable)
 		.distinct()
 		.sorted()
 
-	/**
-	 * Tags are user supplied, and some files carry names mangled in a broken encoding - a
-	 * Cyrillic genre decoded as UTF-16 shows up as private use or CJK code points. Such names are
-	 * unusable in a picker, so they are filtered out instead of being offered to the user.
-	 */
+	/** Reject empty, control-character and visibly mangled tag values in picker options. */
 	private fun isReadable(value: String): Boolean {
-		val trimmed = value.trim()
-		if (trimmed.isEmpty()) return false
-		return trimmed.none { char ->
+		if (value.isBlank()) return false
+		return value.none { char ->
 			char.isISOControl() || char in '\uE000'..'\uF8FF' || char in '\u3400'..'\u9FFF'
 		}
 	}
 
-	/**
-	 * True when at least one song carries a usable tempo.
-	 *
-	 * Navidrome reports `bpm = 0` for every track that has no tempo tag, and most libraries have
-	 * none, so the tempo filter cannot match anything and must not be offered as if it could.
-	 */
+	/** True when at least one local song has a usable positive BPM value. */
 	suspend fun hasTempoTags(): Boolean = MixTempo.hasData(songDao.getBpmValues())
 
 	/**
-	 * Bounded candidate pool for the Mix It Up engine.
-	 *
-	 * @param count pool size, the engine caps it at [MixItUpEngine.poolSize]
-	 * @param downloadedIds when not null, only these locally stored songs are considered
+	 * Returns a bounded random pool for Mix It Up. When [downloadedIds] is supplied, only songs
+	 * stored on the device are eligible; an empty set must not broaden back to the full library.
 	 */
 	suspend fun getMixCandidatePool(
 		count: Int,
 		downloadedIds: List<String>? = null
 	): List<DomainSong> {
+		if (count <= 0) return emptyList()
 		val entities = if (downloadedIds == null) {
-			songDao.getMixCandidatePool(count)
+			songDao.getMixCandidatePool(count.coerceAtMost(MixItUpEngine.poolSize))
 		} else {
 			if (downloadedIds.isEmpty()) return emptyList()
-			songDao.getMixCandidatePoolDownloaded(count, downloadedIds)
+			songDao.getMixCandidatePoolDownloaded(
+				count.coerceAtMost(MixItUpEngine.poolSize),
+				downloadedIds.distinct()
+			)
 		}
 		return entities.map { it.toDomainModel() }
 	}
 
-	private suspend fun getLocalData(
+	private fun getLocalData(
 		listType: DomainSongListType,
 		reversed: Boolean = false,
 		filters: Set<DomainFilter> = emptySet()

@@ -6,6 +6,9 @@
 
 package zavorateam.yabslushal.ui.screen.collection
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -31,9 +34,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,23 +48,29 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.materialkolor.dynamiccolor.ColorSpec
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.title_more_by_artist
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Album
+import zavorateam.yabslushal.playback.PlayerRepository
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.layout.ArtCarousel
 import zavorateam.yabslushal.ui.component.layout.ArtCarouselItem
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
@@ -67,8 +78,6 @@ import zavorateam.yabslushal.ui.component.layout.RootBottomBar
 import zavorateam.yabslushal.ui.component.sheet.CollectionSheet
 import zavorateam.yabslushal.ui.component.snackbar.ErrorSnackBar
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Album
 import zavorateam.yabslushal.ui.navigation.Screen.ArtistDetail
 import zavorateam.yabslushal.ui.navigation.Screen.CollectionDetail
 import zavorateam.yabslushal.ui.screen.collection.component.CollectionDetailScreenFooterRow
@@ -79,14 +88,12 @@ import zavorateam.yabslushal.ui.screen.collection.component.CollectionDetailScre
 import zavorateam.yabslushal.ui.screen.collection.component.CollectionDetailScreenTopBar
 import zavorateam.yabslushal.ui.screen.collection.viewmodel.CollectionDetailViewModel
 import zavorateam.yabslushal.ui.screen.playlist.dialog.PlaylistUpdateDialog
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 import zavorateam.yabslushal.ui.util.withoutTop
 
 @Composable
 fun CollectionDetailScreen(
-	collectionId: String,
-	tab: String
+	collectionId: String
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 
@@ -95,7 +102,7 @@ fun CollectionDetailScreen(
 		parameters = { parametersOf(collectionId) }
 	)
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,6 +113,23 @@ fun CollectionDetailScreen(
 	val isReachable by viewModel.isReachable.collectAsStateWithLifecycle()
 
 	var shareId by remember { mutableStateOf<String?>(null) }
+
+	val context = LocalContext.current
+	val scope = rememberCoroutineScope()
+	val coverPicker = rememberLauncherForActivityResult(
+		ActivityResultContracts.PickVisualMedia()
+	) { uri ->
+		if (uri == null) return@rememberLauncherForActivityResult
+		scope.launch {
+			val bytes = runCatching {
+				withContext(Dispatchers.IO) {
+					context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+				}
+			}.getOrNull() ?: return@launch
+			val contentType = context.contentResolver.getType(uri)
+			viewModel.uploadPlaylistCover(bytes, contentType)
+		}
+	}
 
 	val otherAlbums by viewModel.otherAlbums.collectAsStateWithLifecycle()
 	val downloadManager = koinInject<DownloadManager>()
@@ -139,7 +163,7 @@ fun CollectionDetailScreen(
 		null
 	}
 
-	YabslushalTheme(colorScheme) {
+	NavicTheme(colorScheme) {
 		Scaffold(
 			topBar = {
 				CollectionDetailScreenTopBar(
@@ -147,8 +171,14 @@ fun CollectionDetailScreen(
 					collection = collection,
 					titleAlpha = titleAlpha,
 					onSetShareId = { shareId = it },
+					onUploadCover = {
+						coverPicker.launch(
+							PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+						)
+					},
+					onRemoveCover = viewModel::removePlaylistCover,
 					onPlayNext = { if (collection != null) player.playNext(collection) },
-					onAddToQueue = { if (collection != null) player.addToQueue(collection) },
+					onAddToQueue = { if (collection != null) player.appendQueue(collection) },
 					rating = state.data?.rating,
 					onSetRating = if (collection !is DomainPlaylist) {
 						{ viewModel.rateAlbum(it) }
@@ -191,7 +221,6 @@ fun CollectionDetailScreen(
 					item {
 						CollectionDetailScreenHeadingRow(
 							collection = collection,
-							tab = tab,
 							titleAlpha = 1f - titleAlpha
 						)
 					}
@@ -397,7 +426,7 @@ fun CollectionDetailScreen(
 										viewModel.selectAlbum(album)
 									},
 									onClick = dropUnlessResumed {
-										backStack.add(CollectionDetail(album.id, tab = tab))
+										backStack.add(CollectionDetail(album.id))
 									}
 								)
 								if (selectedAlbum != null && selectedAlbum == album) {
@@ -410,7 +439,7 @@ fun CollectionDetailScreen(
 											shareId = album.id
 										},
 										onPlayNext = { player.playNext(selectedAlbum as DomainSongCollection) },
-										onAddToQueue = { player.addToQueue(selectedAlbum as DomainSongCollection) },
+										onAddToQueue = { player.appendQueue(selectedAlbum as DomainSongCollection) },
 										onAddAllToPlaylist = { albumToAddToPlaylist = album },
 										onViewArtist = dropUnlessResumed {
 											backStack.add(
@@ -422,7 +451,8 @@ fun CollectionDetailScreen(
 										starred = isStarred,
 										onSetStarred = {
 											viewModel.starSelectedAlbum(!isStarred)
-										}
+										},
+										isImageAbsent = state.data?.isCoverAbsent ?: false
 									)
 								}
 							}
@@ -446,7 +476,7 @@ fun CollectionDetailScreen(
 			onClearError = { viewModel.clearError() }
 		)
 
-		ShareDialog(
+		ShareSheet(
 			id = shareId,
 			onDismissRequest = {
 				shareId = null

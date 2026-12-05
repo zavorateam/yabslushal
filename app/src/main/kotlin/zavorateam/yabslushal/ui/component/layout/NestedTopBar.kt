@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.ArrowBack
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.ArrowBack
 
 
 object NestedTopBarDefaults {

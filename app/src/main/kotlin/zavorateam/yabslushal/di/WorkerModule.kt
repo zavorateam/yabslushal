@@ -8,10 +8,10 @@ package zavorateam.yabslushal.di
 
 import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.dsl.module
-import zavorateam.yabslushal.work.DownloadMigrationWorker
-import zavorateam.yabslushal.work.DownloadWorker
-import zavorateam.yabslushal.work.LibrarySyncWorker
-import zavorateam.yabslushal.work.SyncActionWorker
+import zavorateam.yabslushal.domain.work.DownloadMigrationWorker
+import zavorateam.yabslushal.domain.work.DownloadWorker
+import zavorateam.yabslushal.domain.work.LibrarySyncWorker
+import zavorateam.yabslushal.domain.work.SyncActionWorker
 
 val workerModule = module {
 	workerOf(::DownloadWorker)

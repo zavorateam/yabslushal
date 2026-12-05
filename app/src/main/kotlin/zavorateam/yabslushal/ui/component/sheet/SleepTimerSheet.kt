@@ -44,11 +44,11 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.manager.playback.SleepTimerManager
 import zavorateam.yabslushal.domain.manager.playback.SleepTimerMode
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Bedtime
+import zavorateam.yabslushal.icons.outlined.Queue
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
 import zavorateam.yabslushal.ui.component.common.OptionCard
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Bedtime
-import zavorateam.yabslushal.ui.icons.outlined.Queue
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
 import zavorateam.yabslushal.ui.util.label
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes

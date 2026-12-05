@@ -26,6 +26,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -38,10 +42,11 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalNavStack
+import zavorateam.yabslushal.di.LocalSetSheetGesturesEnabled
 import zavorateam.yabslushal.di.LocalSheetState
 import zavorateam.yabslushal.ui.component.sheet.ModalBottomSheet
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.ui.util.rememberColorSchemeForCurrentSong
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 
@@ -76,9 +81,12 @@ class BottomSheetScene<T : Any>(
 			else -> null
 		}
 
-		YabslushalTheme(colorScheme) {
+		NavicTheme(colorScheme) {
+			var isGesturesEnabled by remember{ mutableStateOf(true) }
 			val currentColorScheme = MaterialTheme.colorScheme
+
 			ModalBottomSheet(
+				sheetGesturesEnabled = isGesturesEnabled,
 				onDismissRequest = onBack,
 				sheetState = sheetState,
 				properties = properties,
@@ -96,7 +104,8 @@ class BottomSheetScene<T : Any>(
 			) {
 				CompositionLocalProvider(
 					LocalLifecycleOwner provides lifecycleOwner,
-					LocalSheetState provides sheetState
+					LocalSheetState provides sheetState,
+					LocalSetSheetGesturesEnabled provides { isGesturesEnabled = it }
 				) {
 					entry.Content()
 				}

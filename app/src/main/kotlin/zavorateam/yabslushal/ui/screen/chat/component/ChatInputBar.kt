@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun ChatInputBar(

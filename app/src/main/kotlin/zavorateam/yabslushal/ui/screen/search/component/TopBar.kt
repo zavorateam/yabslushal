@@ -35,10 +35,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.ArrowBack
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.ArrowBack
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun SearchScreenTopBar(

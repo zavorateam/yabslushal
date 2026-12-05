@@ -7,7 +7,6 @@
 package zavorateam.yabslushal.domain.repository
 
 import com.russhwolf.settings.Settings
-import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.accept
 import io.ktor.client.request.get
@@ -15,6 +14,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
@@ -30,7 +30,7 @@ import zavorateam.yabslushal.domain.lyrics.LrcLibLyricsSource
 import zavorateam.yabslushal.domain.lyrics.LrcLibSource
 import zavorateam.yabslushal.domain.lyrics.YandexLyricsSource
 import zavorateam.yabslushal.domain.lyrics.YandexMusicLyricsSource
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.lyrics.LyricsConfig
@@ -39,6 +39,8 @@ import zavorateam.yabslushal.domain.model.lyrics.LyricsProvider
 import zavorateam.yabslushal.domain.model.lyrics.LyricsResult
 import zavorateam.yabslushal.domain.parser.LyricsContentParser
 import zavorateam.yabslushal.util.Logger
+import zavorateam.yabslushal.util.network.TlsOverrideManager
+import zavorateam.yabslushal.util.network.createHttpClient
 import kotlin.time.Duration.Companion.milliseconds
 
 class LyricsRepository(
@@ -46,10 +48,11 @@ class LyricsRepository(
 	private val songDao: SongDao,
 	private val settings: Settings,
 	private val sessionManager: SessionManager,
-	private val preferenceManager: PreferenceManager
+	private val preferenceManager: PreferenceManager,
+	tlsOverrideManager: TlsOverrideManager
 ) {
 
-	private val client = HttpClient {
+	private val client = createHttpClient(tlsOverrideManager = tlsOverrideManager) {
 		install(HttpTimeout) {
 			requestTimeoutMillis = 40000
 			connectTimeoutMillis = 40000
@@ -88,6 +91,8 @@ class LyricsRepository(
 					rawContent = cached.rawContent
 				)
 			}
+		} catch (e: CancellationException) {
+			throw e
 		} catch (ex: Exception) {
 			Logger.w("LyricsRepository", "failed getting cached lyrics", ex)
 		}
@@ -95,11 +100,11 @@ class LyricsRepository(
 		val song = songDao.getSongById(songId)?.toDomainModel() ?: return null
 
 		val currentConfig = getConfig()
-		for (provider in currentConfig.providers.filter { it.enabled }) {
+		for ((id) in currentConfig.providers.filter { it.enabled }) {
 			try {
 				var rawContentToCache: String? = null
 
-				val parsedLyrics = when (provider.id) {
+				val parsedLyrics = when (id) {
 					LyricsProvider.Id.LYRICS_PLUS -> {
 						val raw = fetchRawLyricsPlus(song, currentConfig)
 						rawContentToCache = raw
@@ -113,30 +118,24 @@ class LyricsRepository(
 					}
 
 					LyricsProvider.Id.YANDEX -> {
-						val token = preferenceManager.yandexOAuthToken
-						if (token.isBlank()) {
-							// not an error: the provider is enabled but never configured
-							null
-						} else {
-							val raw = yandexSource.fetchLyrics(song, token)
-							rawContentToCache = raw
-							raw?.let { LyricsContentParser.parse(it) }
-						}
+						val raw = yandexSource.fetchLyrics(song, preferenceManager.yandexOAuthToken)
+						rawContentToCache = raw
+						raw?.let { LyricsContentParser.parse(it) }
 					}
 
-					LyricsProvider.Id.SUBSONIC -> {
-						val subsonicLyrics = sessionManager.api.getLyrics(song.id).firstOrNull()
+					LyricsProvider.Id.SERVER_PROVIDED -> {
+						val subsonicLyrics = sessionManager.api.getLyrics(song.id)
 
 						val lines = subsonicLyrics?.lines?.flatMap { line ->
-							if (!subsonicLyrics.synced && line.value.contains("\n")) {
-								line.value.lineSequence()
+							if (!subsonicLyrics.synced && line.text.contains("\n")) {
+								line.text.lineSequence()
 									.filter { it.isNotBlank() }
 									.map { LyricsLine(time = null, text = it.trim()) }
 									.toList()
 							} else {
 								val time =
-									if (subsonicLyrics.synced) line.start?.milliseconds else null
-								listOf(LyricsLine(time = time, text = line.value))
+									if (subsonicLyrics.synced) line.startMillis?.milliseconds else null
+								listOf(LyricsLine(time = time, text = line.text))
 							}
 						}
 
@@ -161,22 +160,26 @@ class LyricsRepository(
 						rawContentToCache?.let { content ->
 							val entity = LyricEntity(
 								songId = song.id,
-								providerName = provider.id.name,
+								providerName = id.name,
 								rawContent = content
 							)
 							lyricDao.insertLyrics(entity)
 						}
+					} catch (e: CancellationException) {
+						throw e
 					} catch (e: Exception) {
 						Logger.e("LyricRepository", "Failed to cache lyrics for ${song.title}", e)
 					}
 					return LyricsResult(
 						lines = parsedLyrics,
-						providerName = provider.id.name,
+						providerName = id.name,
 						rawContent = rawContentToCache
 					)
 				}
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
-				Logger.e("LyricRepository", "Provider ${provider.id.name} failed!", e)
+				Logger.e("LyricRepository", "Provider ${id.name} failed!", e)
 				continue
 			}
 		}
@@ -201,6 +204,8 @@ class LyricsRepository(
 						} else {
 							throw Exception("unsuccessful status code ${response.status.value}")
 						}
+					} catch (ex: CancellationException) {
+						throw ex
 					} catch (ex: Exception) {
 						Logger.w("LyricsRepository", "failed fetching from provider $baseUrl", ex)
 					}

@@ -20,8 +20,8 @@ import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Download
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Download
 
 sealed interface BulkDownloadTarget {
 	data class Artist(

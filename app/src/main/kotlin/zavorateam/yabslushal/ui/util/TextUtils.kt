@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.launch
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.warning
 import zavorateam.yabslushal.di.LocalSnackBarState
-import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongArtist
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Explicit
-import zavorateam.yabslushal.ui.theme.warning
+import zavorateam.yabslushal.domain.model.SongInfo
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Explicit
 
 val InlineExplicitIcon = persistentMapOf(
 	"InlineExplicitIcon" to InlineTextContent(
@@ -97,7 +97,7 @@ fun AnnotatedString.Builder.appendArtists(
 
 @Composable
 fun buildSongInfoString(
-	song: DomainSong,
+	song: SongInfo,
 	onClickArtist: ((artistId: String) -> Unit)? = null,
 	showExternal: Boolean = true,
 	showAlbum: Boolean = true,

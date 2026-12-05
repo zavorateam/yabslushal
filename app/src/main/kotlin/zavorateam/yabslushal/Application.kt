@@ -28,17 +28,22 @@ class Application : android.app.Application(), KoinComponent {
 			return
 		}
 
-		Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+		val previousUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
+		Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
 			try {
 				val intent = Intent(this, CrashActivity::class.java).apply {
-					putExtra("stacktrace", Log.getStackTraceString(throwable))
+					putExtra("stacktrace", throwable.stackTraceToString())
 					flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
 				}
 				startActivity(intent)
 			} catch (e: Exception) {
 				Log.e("Application", "failed to start CrashActivity", e)
 			} finally {
-				exitProcess(1)
+				if (previousUncaughtExceptionHandler != null) {
+					previousUncaughtExceptionHandler.uncaughtException(thread, throwable)
+				} else {
+					exitProcess(1)
+				}
 			}
 		}
 

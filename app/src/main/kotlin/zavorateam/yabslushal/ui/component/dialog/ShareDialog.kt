@@ -44,8 +44,8 @@ import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Share
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Share
 import zavorateam.yabslushal.ui.screen.share.viewmodel.ShareDialogViewModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours

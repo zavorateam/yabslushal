@@ -42,7 +42,7 @@
     <string name="subtitle_about">App info, versjon, oppdateringer og lisenser</string>
     <string name="subtitle_playlist">Spilleliste</string>
     <string name="subtitle_now_playing_background_style">Velg statisk hvis du har problemer med ytelse</string>
-    <string name="subtitle_check_for_updates">Se etter oppdateringer på Github når appen starter</string>
+    <string name="subtitle_check_for_updates">Se etter oppdateringer på Codeberg når appen starter</string>
     <string name="subtitle_offline_mode">Styrer når appen settes i frakobletmodus. Krever omstart</string>
     <string name="subtitle_streaming_quality">Juster kvaliteten på musikk ved strømming</string>
     <string name="subtitle_download_quality">Justerer kvaliteten på nedlastet musikk</string>
@@ -111,7 +111,6 @@
     <string name="option_bottom_bar_visibility_mode_all_screens">Alle skjermer</string>
     <string name="option_mini_player_style">Minispiller stil</string>
     <string name="option_mini_player_progress_style_hidden">Gjemt</string>
-    <string name="option_mini_player_progress_style_visible">Synlig</string>
     <string name="theme_dynamic">Dynamisk</string>
     <string name="theme_mode_dark">Mørkt</string>
     <string name="theme_mode_light">Lyst</string>
@@ -211,7 +210,6 @@
     <string name="title_data_storage">Data og lagring</string>
     <string name="title_bottom_app_bar">Bunnlinje</string>
     <string name="title_behaviour">Oppførsel</string>
-    <string name="title_cache_management">Mellomlagring</string>
     <string name="title_danger_zone">Faresone</string>
     <string name="title_genres">Sjangere</string>
     <string name="title_navigation_bar">Navigasjonslinje</string>
@@ -371,7 +369,6 @@
     <string name="subtitle_audio_offload">Eksperimentelt. Krever omstart. Kan skape problemer med sømløsavspilling på noen enheter</string>
     <string name="option_gapless_playback">Sømløsavspilling</string>
     <string name="subtitle_dynamic_theming">Tilpass utseende på album- og artistskjermene dynamisk basert på albumbilde</string>
-    <string name="option_mini_player_progress_style_seekable">Spolbar</string>
     <string name="option_alphabetical_scroll">Alfabetisk rulling</string>
     <string name="info_track_bit_depth">Bitdybde</string>
     <string name="info_track_sampling_rate">Samplingsrate</string>
@@ -435,7 +432,7 @@
     <string name="info_equalizer_mode_not_builtin">Juster den eksterne tonekontrollen med egen app.</string>
     <string name="info_login_description">Log inn på en Subsonic-tjener.</string>
     <string name="option_account_instance">Nettadresse til tjener</string>
-    <string name="subtitle_ignore_ssl_certificates">Kun slå dette på hvis du hver hva du gjør. Detter et nyttig hvis du bruker en mellomtjener for å undersøke forespørsler.</string>
+    <string name="subtitle_ignore_ssl_certificates">Kun slå dette på hvis du hver hva du gjør. Dette er nyttig hvis du bruker en mellomtjener for å inspisere forespørsler.</string>
     <string name="subtitle_custom_headers">Ekstra informasjon som sendes med hver forespørsel</string>
     <string name="subtitle_enable_ratings">Slå på 5-stjernevurdering av musikk</string>
     <string name="subtitle_equalizer">Justering og forbedring av lyd</string>
@@ -453,10 +450,9 @@
     <string name="title_delete_download">Slett nedlastinger?</string>
     <string name="action_edit_api_key">Rediger %1$s API nøkkel</string>
     <string name="media_session_channel_name">Medieavspilling</string>
-    <string name="title_storage_management">Lagring</string>
-    <string name="option_streaming_cache">Mellomlager for strømming</string>
     <string name="action_clear_stream_cache">Tøm mellomlager for strømming</string>
     <string name="alt_addresses_edit_address">Rediger adresse</string>
     <string name="notice_deleted_downloads">Slett nedlastinger.</string>
     <string name="action_move_downloads">Flytt nedlastinger</string>
+    <string name="notice_app_icon_changed">App ikonet er endret. Lukker app.</string>
 </resources>

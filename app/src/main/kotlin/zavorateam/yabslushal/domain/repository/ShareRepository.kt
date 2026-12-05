@@ -6,11 +6,10 @@
 
 package zavorateam.yabslushal.domain.repository
 
-import zavorateam.yabslushal.database.mapper.toDomainModel
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 
 class ShareRepository(
 	private val sessionManager: SessionManager
 ) {
-	suspend fun getShares() = sessionManager.api.getShares().map { it.toDomainModel() }
+	suspend fun getShares() = sessionManager.shares?.getShares().orEmpty()
 }

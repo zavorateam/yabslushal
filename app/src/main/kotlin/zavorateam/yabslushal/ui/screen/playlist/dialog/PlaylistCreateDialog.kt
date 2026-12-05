@@ -27,12 +27,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.component.dialog.FormDialog
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.playlist.viewmodel.PlaylistCreateDialogViewModel
 
@@ -60,7 +60,10 @@ fun PlaylistCreateDialog(
 						if (backStack.contains(Screen.NowPlaying)) {
 							backStack.remove(Screen.NowPlaying)
 						}
-						backStack.add(Screen.CollectionDetail(event.playlist.id, "playlists"))
+						if (backStack.contains(Screen.Queue)) {
+							backStack.remove(Screen.Queue)
+						}
+						backStack.add(Screen.CollectionDetail(event.playlist.id))
 					}
 				}
 			}

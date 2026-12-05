@@ -22,20 +22,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
-import zavorateam.yabslushal.domain.model.DomainSong
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.CoverArt
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Note
+import zavorateam.yabslushal.ui.core.QueueSong
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Note
 
 @Composable
 fun NowPlayingArtwork(
 	modifier: Modifier = Modifier,
 	onClick: (() -> Unit)?,
 	isLandscape: Boolean,
-	song: DomainSong
+	song: QueueSong
 ) {
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 
 	val padding by animateDpAsState(

@@ -28,10 +28,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.CoverArtTapAction
 import zavorateam.yabslushal.domain.model.settings.NowPlayingBackgroundStyle
 import zavorateam.yabslushal.domain.model.settings.ToolbarPosition
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
@@ -43,6 +43,7 @@ import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
 import zavorateam.yabslushal.ui.screen.settings.dialog.LyricsPrioritySheet
 import zavorateam.yabslushal.ui.screen.settings.dialog.NowPlayingSliderStyleDialog
+import zavorateam.yabslushal.ui.util.label
 
 @Composable
 fun SettingsNowPlayingScreen() {
@@ -86,7 +87,7 @@ fun SettingsNowPlayingScreen() {
 						choices = CoverArtTapAction.entries.toImmutableList(),
 						selectedChoice = preferenceManager.nowPlayingCoverArtAction,
 						onChoiceSelected = { preferenceManager.nowPlayingCoverArtAction = it },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 4)
 					)
 					SettingsChoiceItem(
@@ -95,13 +96,13 @@ fun SettingsNowPlayingScreen() {
 						choices = NowPlayingBackgroundStyle.entries.toImmutableList(),
 						selectedChoice = preferenceManager.nowPlayingBackgroundStyle,
 						onChoiceSelected = { preferenceManager.nowPlayingBackgroundStyle = it },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 2, count = 4)
 					)
 					SegmentedListItem(
 						onClick = { sliderStyleDialogOpen = true },
 						content = { Text(stringResource(R.string.option_now_playing_slider_style)) },
-						supportingContent = { Text(stringResource(preferenceManager.nowPlayingSliderStyle.displayName)) },
+						supportingContent = { Text(preferenceManager.nowPlayingSliderStyle.label()) },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 3, count = 4)
 					)
 				}
@@ -164,7 +165,7 @@ fun SettingsNowPlayingScreen() {
 						choices = ToolbarPosition.entries.toImmutableList(),
 						selectedChoice = preferenceManager.nowPlayingToolbarPosition,
 						onChoiceSelected = { preferenceManager.nowPlayingToolbarPosition = it },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2)
 					)
 				}

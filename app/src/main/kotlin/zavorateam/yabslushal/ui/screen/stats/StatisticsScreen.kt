@@ -47,29 +47,29 @@ import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainArtist
 import zavorateam.yabslushal.domain.model.DomainSongListType
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Headphones
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.outlined.Note
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.layout.ArtCarousel
 import zavorateam.yabslushal.ui.component.layout.ArtCarouselItem
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.RootBottomBar
 import zavorateam.yabslushal.ui.component.layout.RootTopBar
 import zavorateam.yabslushal.ui.component.sheet.ArtistSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Headphones
-import zavorateam.yabslushal.ui.icons.filled.Star
-import zavorateam.yabslushal.ui.icons.outlined.Note
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.stats.component.StatSummaryCard
 import zavorateam.yabslushal.ui.screen.stats.component.TopArtistItem
 import zavorateam.yabslushal.ui.screen.stats.viewmodel.StatisticsViewModel
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.util.toSummaryString
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -86,7 +86,7 @@ fun StatisticsScreen(
 
 	var selectedArtist by remember { mutableStateOf<DomainArtist?>(null) }
 
-	YabslushalTheme {
+	NavicTheme {
 		Scaffold(
 			topBar = {
 				if (!nested) {
@@ -248,7 +248,7 @@ fun StatisticsScreen(
 								duration = album.listeningTime,
 								contentDescription = null,
 								onClick = {
-									backStack.add(Screen.CollectionDetail(album.album.id, "stats"))
+									backStack.add(Screen.CollectionDetail(album.album.id))
 								}
 							)
 						}

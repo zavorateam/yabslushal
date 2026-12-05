@@ -42,15 +42,14 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.info_no_albums
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
-import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.AlphabeticalScroller
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.layout.ArtGrid
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
@@ -84,7 +83,7 @@ fun AlbumListScreen(
 			koinInject<PersistentViewModelStoreOwner>()
 		}
 	)
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val selectedSorting by viewModel.listType.collectAsStateWithLifecycle()
 	val selectedReversed by viewModel.selectedReversed.collectAsStateWithLifecycle()
 	val selectedFilters by viewModel.selectedFilters.collectAsStateWithLifecycle()
@@ -210,7 +209,6 @@ fun AlbumListScreen(
 									if (selectedViewMode == ListViewMode.Grid) {
 										AlbumListScreenGridItem(
 											modifier = Modifier.animateItem(),
-											tab = "albums",
 											album = album,
 											selected = album == selectedAlbum,
 											starred = selectedAlbum?.starredAt != null,
@@ -227,15 +225,13 @@ fun AlbumListScreen(
 												shareId = it
 											},
 											onPlayNext = {
-												if (selectedAlbum != null) player.playNext(
-													selectedAlbum as DomainSongCollection
-												)
+													if (selectedAlbum != null) {
+														viewModel.withAlbumSongs(selectedAlbum.id) { player.playNext(it) }
+													}
 											},
 											onAddToQueue = {
 												if (selectedAlbum != null) {
-													player.addToQueue(
-														selectedAlbum as DomainSongCollection
-													)
+														viewModel.withAlbumSongs(selectedAlbum.id) { player.appendQueue(it) }
 												}
 											},
 											rating = selectedAlbum?.userRating ?: 0,
@@ -260,15 +256,13 @@ fun AlbumListScreen(
 												shareId = newShareId
 											},
 											onPlayNext = {
-												if (selectedAlbum != null) player.playNext(
-													selectedAlbum as DomainSongCollection
-												)
+												if (selectedAlbum != null) {
+													viewModel.withAlbumSongs(selectedAlbum.id) { player.playNext(it) }
+												}
 											},
 											onAddToQueue = {
 												if (selectedAlbum != null) {
-													player.addToQueue(
-														selectedAlbum as DomainSongCollection
-													)
+													viewModel.withAlbumSongs(selectedAlbum.id) { player.appendQueue(it) }
 												}
 											},
 											rating = selectedAlbum?.userRating ?: 0,
@@ -287,7 +281,6 @@ fun AlbumListScreen(
 								if (selectedViewMode == ListViewMode.Grid) {
 									AlbumListScreenGridItem(
 										modifier = Modifier.animateItem(),
-										tab = "albums",
 										album = album,
 										selected = album == selectedAlbum,
 										starred = selectedAlbum?.starredAt != null,
@@ -304,15 +297,13 @@ fun AlbumListScreen(
 											shareId = it
 										},
 										onPlayNext = {
-											if (selectedAlbum != null) player.playNext(
-												selectedAlbum as DomainSongCollection
-											)
+												if (selectedAlbum != null) {
+													viewModel.withAlbumSongs(selectedAlbum.id) { player.playNext(it) }
+												}
 										},
 										onAddToQueue = {
 											if (selectedAlbum != null) {
-												player.addToQueue(
-													selectedAlbum as DomainSongCollection
-												)
+													viewModel.withAlbumSongs(selectedAlbum.id) { player.appendQueue(it) }
 											}
 										},
 										rating = selectedAlbum?.userRating ?: 0,
@@ -337,15 +328,13 @@ fun AlbumListScreen(
 											shareId = newShareId
 										},
 										onPlayNext = {
-											if (selectedAlbum != null) player.playNext(
-												selectedAlbum as DomainSongCollection
-											)
+											if (selectedAlbum != null) {
+												viewModel.withAlbumSongs(selectedAlbum.id) { player.playNext(it) }
+											}
 										},
 										onAddToQueue = {
 											if (selectedAlbum != null) {
-												player.addToQueue(
-													selectedAlbum as DomainSongCollection
-												)
+													viewModel.withAlbumSongs(selectedAlbum.id) { player.appendQueue(it) }
 											}
 										},
 										rating = selectedAlbum?.userRating ?: 0,
@@ -378,7 +367,7 @@ fun AlbumListScreen(
 		onClearError = { viewModel.clearError() }
 	)
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = { shareId = null }
 	)

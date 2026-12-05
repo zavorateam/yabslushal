@@ -1,144 +1,167 @@
-name: Build
+name: Android CI and Release
 
 on:
   push:
-    paths:
-      - app/**
-      - gradle/**
-      - vendor/**
-      - build.gradle.kts
-      - settings.gradle.kts
-      - gradle.properties
-      - .github/workflows/build.yml
-      - "!**/strings.xml"
-    tags:
-      - 'v*'
-    branches:
-      - '*'
+    branches: [master]
+    tags: ['v*']
   pull_request:
-    paths:
-      - app/**
-      - gradle/**
-      - vendor/**
-      - build.gradle.kts
-      - settings.gradle.kts
-      - .github/workflows/build.yml
-      - "!**/strings.xml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-android:
-    name: Android
+  verify:
+    name: Lint, tests and debug build
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: 'recursive'
+          submodules: recursive
 
-      - name: Setup JDK
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      # The runner image ships a complete SDK; only the platform build needs to be added.
-      # setup-android is deliberately not used: it installs the legacy "tools" package,
-      # which Google removed from the repository, and the action fails without it.
-      - name: Install required SDK components
+      - name: Install Android SDK platform
         run: |
           SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
-          yes | "$SDKMANAGER" --licenses > /dev/null
-          # compileSdk 37.0 is published under a versioned package name: "android-37" does not
-          # exist, only "android-37.0", matching compileSdkMinor in libs.versions.toml.
+          yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --install "platforms;android-37.0" "platform-tools"
 
-      # debug.keystore is gitignored, and the debug build type signs with it by name, so the
-      # standard Android debug keystore is generated when the checkout does not contain one.
-      - name: Provide debug keystore
+      - name: Create debug keystore
         run: |
           if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android -keypass android \
-              -alias androiddebugkey \
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Android lint
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintDefaultDebug --stacktrace
 
-      - name: Publish test report
+      - name: Unit tests
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:testDefaultDebugUnitTest --stacktrace
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:assembleDefaultDebug --stacktrace
+
+      - name: Upload verification reports and APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest
-          if-no-files-found: ignore
-
-      # A release build needs signing material. On forks, or before the secrets are set, the
-      # step is skipped and the debug build below still produces an installable APK.
-      - name: Build release
-        id: build_release
-        if: env.SIGNING_KEY_ALIAS != ''
-        env:
-          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          SIGNING_STORE_FILE: ${{ github.workspace }}/release.keystore
-        run: |
-          echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
-          ./gradlew :app:assembleRelease --stacktrace
-          mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/ 2>/dev/null || true
-          rm -f release.keystore
-
-      - name: Build debug
-        if: steps.build_release.outcome != 'success'
-        run: |
-          ./gradlew :app:assembleDebug --stacktrace
-          mkdir -p out
-          cp app/build/outputs/apk/debug/*.apk out/ 2>/dev/null || true
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: yabslushal-android
-          path: out/*.apk
+          name: yabslushal-debug-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/default/debug/*.apk
+            app/build/reports/lint-results-*.html
+            app/build/reports/tests/**
+          if-no-files-found: warn
           compression-level: 0
-          if-no-files-found: ignore
 
-  create-release:
-    name: Create GitHub Release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [ build-android ]
+  release:
+    name: Build and publish unsigned preview
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download Artifacts
-        uses: actions/download-artifact@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Create Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK platform
         run: |
-          shopt -s nullglob globstar
-          files=(**/*.apk)
-          if (( ${#files[@]} == 0 )); then
-            echo "No APK produced, skipping release"
-            exit 0
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-37.0" "platform-tools"
+
+      - name: Create temporary debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run release checks and build both APK variants
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintDefaultRelease :app:testDefaultDebugUnitTest :app:assembleDefaultRelease :app:assembleDefaultDebug --stacktrace
+
+      - name: Verify APKs and prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          mkdir -p dist
+          cp app/build/outputs/apk/default/release/*.apk dist/yabslushal-unsigned-release.apk
+          cp app/build/outputs/apk/default/debug/*.apk dist/yabslushal-debug-preview.apk
+
+          "$APKSIGNER" verify --verbose dist/yabslushal-debug-preview.apk
+          if "$APKSIGNER" verify dist/yabslushal-unsigned-release.apk; then
+            echo 'The release APK was expected to be unsigned.' >&2
+            exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+
+          cat > dist/INSTALLATION-NOTES.txt <<'EOF'
+          Yabslushal temporary preview build
+
+          yabslushal-debug-preview.apk
+          - Signed with a temporary Android debug key generated for this CI run.
+          - Can be installed for testing; its application ID has the .debug suffix.
+          - A later build will use a different temporary key, so uninstall this preview before installing a newer CI build.
+
+          yabslushal-unsigned-release.apk
+          - Production application ID and release build type.
+          - Intentionally unsigned: Android will not install it until it is signed with an owner-controlled key.
+
+          This is a preview, not a production-signed release. No permanent signing key is stored in this repository or CI.
+          EOF
+
+          cat > dist/RELEASE-NOTES.md <<'EOF'
+          ## Temporary unsigned preview
+
+          This first preview is published without a permanent release-signing key.
+
+          - **Debug APK:** installable for testing; signed with a disposable CI debug key and uses the `.debug` application ID. Uninstall it before installing a later CI build.
+          - **Release APK:** production package and release build, intentionally unsigned. It cannot be installed until signed by the project owner.
+          - SHA-256 checksums and installation notes are included.
+
+          This GitHub release is marked as a **pre-release**. It is not a production-ready distribution.
+          EOF
+
+          (cd dist && sha256sum yabslushal-*.apk > SHA256SUMS)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/yabslushal-debug-preview.apk \
+            dist/yabslushal-unsigned-release.apk \
+            dist/SHA256SUMS \
+            dist/INSTALLATION-NOTES.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --draft --generate-notes
+            --title "Yabslushal $GITHUB_REF_NAME — unsigned preview" \
+            --prerelease \
+            --notes-file dist/RELEASE-NOTES.md

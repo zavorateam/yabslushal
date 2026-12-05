@@ -40,35 +40,40 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadStatus
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.canUserShare
+import zavorateam.yabslushal.domain.manager.session.isJellyfin
+import zavorateam.yabslushal.domain.manager.session.isNavidrome
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainAlbumInfo
 import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.DomainSongCollection
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Heart
+import zavorateam.yabslushal.icons.outlined.Heart
+import zavorateam.yabslushal.icons.brand.LastFM
+import zavorateam.yabslushal.icons.brand.MusicBrainz
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.outlined.Artist
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.ImageArrowUp
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
+import zavorateam.yabslushal.icons.outlined.PlaylistRemove
+import zavorateam.yabslushal.icons.outlined.Queue
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
+import zavorateam.yabslushal.icons.outlined.Share
+import zavorateam.yabslushal.icons.outlined.Star
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
 import zavorateam.yabslushal.ui.component.common.RatingRow
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
-import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 import zavorateam.yabslushal.ui.component.dialog.LinkConfirmationDialog
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.brand.LastFM
-import zavorateam.yabslushal.ui.icons.brand.MusicBrainz
-import zavorateam.yabslushal.ui.icons.filled.Heart
-import zavorateam.yabslushal.ui.icons.outlined.Artist
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistRemove
-import zavorateam.yabslushal.ui.icons.outlined.Queue
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
-import zavorateam.yabslushal.ui.icons.outlined.Share
-import zavorateam.yabslushal.ui.icons.outlined.Heart
+import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +82,8 @@ fun CollectionSheet(
 	collection: DomainSongCollection,
 	albumInfo: DomainAlbumInfo? = null,
 	onShare: (() -> Unit)? = null,
+	onUploadCover: (() -> Unit)? = null,
+	onRemoveCover: (() -> Unit)? = null,
 	onPlayNext: (() -> Unit)? = null,
 	onAddToQueue: (() -> Unit)? = null,
 	onAddAllToPlaylist: (() -> Unit)? = null,
@@ -85,7 +92,8 @@ fun CollectionSheet(
 	onSetStarred: ((Boolean) -> Unit)? = null,
 	onDelete: (() -> Unit)? = null,
 	rating: Int? = null,
-	onSetRating: ((Int) -> Unit)? = null
+	onSetRating: ((Int) -> Unit)? = null,
+	isImageAbsent: Boolean = false
 ) {
 	val downloadManager = koinInject<DownloadManager>()
 	val preferenceManager = koinInject<PreferenceManager>()
@@ -102,6 +110,9 @@ fun CollectionSheet(
 		headlineColor = MaterialTheme.colorScheme.onSurface
 	)
 	var linkToOpen by rememberSaveable { mutableStateOf<String?>(null) }
+	val canEditCover = collection is DomainPlaylist &&
+		collection.readOnly != true &&
+		(sessionManager.isNavidrome() || sessionManager.isJellyfin())
 	val downloadDeletionHandler = rememberDownloadDeletionHandler()
 
 	ModalBottomSheet(
@@ -122,6 +133,10 @@ fun CollectionSheet(
 			leadingContent = {
 				CoverArt(
 					coverArtId = collection.coverArtId,
+					coverVersion = (collection as? DomainPlaylist)
+						?.modifiedAt
+						?.toEpochMilliseconds()
+						?.toString(),
 					modifier = Modifier.size(50.dp),
 					shape = preferenceManager.coverArtShape.decreasedShape
 				)
@@ -152,25 +167,27 @@ fun CollectionSheet(
 
 		HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
 
+		val lastFmUrl = albumInfo?.lastFmUrl
+		val musicBrainzId = albumInfo?.musicBrainzId
 		Column(Modifier.verticalScroll(rememberScrollState())) {
-			if (albumInfo?.lastFmUrl != null) {
+			if (lastFmUrl != null) {
 				ListItem(
 					content = { Text(stringResource(R.string.action_view_on_lastfm)) },
 					leadingContent = { Icon(Icons.Brand.LastFM, null) },
 					onClick = {
-						linkToOpen = albumInfo.lastFmUrl
+						linkToOpen = lastFmUrl
 					},
 					colors = colors,
 					contentPadding = contentPadding
 				)
 			}
 
-			if (albumInfo?.musicBrainzId != null) {
+			if (musicBrainzId != null) {
 				ListItem(
 					content = { Text(stringResource(R.string.action_view_on_musicbrainz)) },
 					leadingContent = { Icon(Icons.Brand.MusicBrainz, null) },
 					onClick = {
-						linkToOpen = "https://musicbrainz.org/release/${albumInfo.musicBrainzId}"
+						linkToOpen = "https://musicbrainz.org/release/$musicBrainzId"
 					},
 					colors = colors,
 					contentPadding = contentPadding
@@ -183,6 +200,42 @@ fun CollectionSheet(
 					leadingContent = { Icon(Icons.Outlined.Share, null) },
 					onClick = {
 						onShare()
+						onDismissRequest()
+					},
+					colors = colors,
+					contentPadding = contentPadding
+				)
+			}
+
+			if (canEditCover && onUploadCover != null) {
+				ListItem(
+					content = {
+						Text(
+							stringResource(
+								if (isImageAbsent) {
+									R.string.action_upload_cover
+								} else {
+									R.string.action_replace_cover
+								}
+							)
+						)
+					},
+					leadingContent = { Icon(Icons.Outlined.ImageArrowUp, null) },
+					onClick = {
+						onUploadCover()
+						onDismissRequest()
+					},
+					colors = colors,
+					contentPadding = contentPadding
+				)
+			}
+
+			if (canEditCover && onRemoveCover != null && !isImageAbsent) {
+				ListItem(
+					content = { Text(stringResource(R.string.action_remove_cover)) },
+					leadingContent = { Icon(Icons.Outlined.Delete, null) },
+					onClick = {
+						onRemoveCover()
 						onDismissRequest()
 					},
 					colors = colors,

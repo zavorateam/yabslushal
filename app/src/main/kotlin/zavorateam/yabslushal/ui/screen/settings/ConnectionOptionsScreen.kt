@@ -19,6 +19,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import android.os.Build
+import android.app.KeyguardManager
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,11 +44,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
+import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 import zavorateam.yabslushal.playback.exoplayer.ExoStateHolder
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
@@ -55,6 +70,108 @@ fun SettingsConnectionOptionsScreen() {
 	val sessionManager = koinInject<SessionManager>()
 	val preferenceManager = koinInject<PreferenceManager>()
 	val exoStateHolder = koinInject<ExoStateHolder>()
+	val tlsOverrideManager = koinInject<TlsOverrideManager>()
+	val snackBarManager = koinInject<SnackBarManager>()
+	val context = LocalContext.current
+	val activity = context.findFragmentActivity()
+
+	val activeTlsHost by tlsOverrideManager.enabledHost.collectAsStateWithLifecycle()
+	val tlsCertificateFingerprint by tlsOverrideManager.certificateFingerprint.collectAsStateWithLifecycle()
+	val tlsCertificateSubject by tlsOverrideManager.certificateSubject.collectAsStateWithLifecycle()
+	val configuredServerUri = sessionManager.instanceUrl.toUri()
+	val configuredServerHost = configuredServerUri.host
+	val isHttpsServer = configuredServerUri.scheme.equals("https", ignoreCase = true) &&
+		!configuredServerHost.isNullOrBlank()
+	val tlsOverrideEnabled = configuredServerHost != null &&
+		activeTlsHost == TlsOverrideManager.normalizeHost(configuredServerHost)
+	val tlsPromptTitle = stringResource(R.string.dialog_tls_override_title)
+	val tlsPromptMessage = stringResource(R.string.dialog_tls_override_message)
+
+	var pendingTlsHost by remember { mutableStateOf<String?>(null) }
+
+	val applyTlsOverride = rememberUpdatedState<(Boolean) -> Unit>(newValue = { authenticated ->
+		val requestedHost = pendingTlsHost
+		pendingTlsHost = null
+
+		if (authenticated && requestedHost != null) {
+			val currentUri = sessionManager.instanceUrl.toUri()
+			val currentHost = currentUri.host
+			if (currentUri.scheme.equals("https", ignoreCase = true) &&
+				currentHost != null &&
+				TlsOverrideManager.normalizeHost(currentHost) ==
+				TlsOverrideManager.normalizeHost(requestedHost)
+			) {
+				tlsOverrideManager.enableFor(requestedHost)
+				sessionManager.refreshClient()
+				exoStateHolder.reloadNetworkDataSource()
+				snackBarManager.notify(R.string.notice_tls_override_enabled)
+			}
+		} else if (!authenticated) {
+			snackBarManager.notify(R.string.notice_tls_override_auth_cancelled)
+		}
+	})
+
+	val biometricPrompt = remember(activity, tlsPromptTitle, tlsPromptMessage) {
+		activity?.let { hostActivity ->
+			BiometricPrompt(
+				hostActivity,
+				ContextCompat.getMainExecutor(hostActivity),
+				object : BiometricPrompt.AuthenticationCallback() {
+					override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+						applyTlsOverride.value(true)
+					}
+
+					override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+						applyTlsOverride.value(false)
+					}
+				}
+			)
+		}
+	}
+
+	val updateTlsOverride: (Boolean) -> Unit = { enabled ->
+		if (!enabled) {
+			pendingTlsHost = null
+			tlsOverrideManager.clear()
+			sessionManager.refreshClient()
+			exoStateHolder.reloadNetworkDataSource()
+		} else {
+			val currentServerUri = sessionManager.instanceUrl.toUri()
+			val host = currentServerUri.host
+			val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+			when {
+				!currentServerUri.scheme.equals("https", ignoreCase = true) || host == null -> {
+					snackBarManager.notify(R.string.notice_tls_override_https_only)
+				}
+
+				Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> {
+					snackBarManager.notify(R.string.notice_tls_override_api_required)
+				}
+
+				!keyguardManager.isDeviceSecure -> {
+					snackBarManager.notify(R.string.notice_tls_override_device_lock_required)
+				}
+
+				else -> {
+					val prompt = biometricPrompt
+					val canAuthenticate = BiometricManager.from(context)
+						.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+					if (prompt == null || canAuthenticate != BiometricManager.BIOMETRIC_SUCCESS) {
+						snackBarManager.notify(R.string.notice_tls_override_auth_unavailable)
+					} else {
+						pendingTlsHost = host
+						prompt.authenticate(
+							BiometricPrompt.PromptInfo.Builder()
+								.setTitle(tlsPromptTitle)
+								.setSubtitle(tlsPromptMessage)
+								.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+								.build()
+						)
+					}
+				}
+			}
+		}
+	}
 
 	var instanceUrlField by remember(sessionManager.instanceUrl) {
 		mutableStateOf(sessionManager.instanceUrl)
@@ -87,16 +204,6 @@ fun SettingsConnectionOptionsScreen() {
 			sessionManager.refreshClient()
 			exoStateHolder.reloadNetworkDataSource()
 		}
-	}
-
-	var sslNoopChecked by remember {
-		mutableStateOf(preferenceManager.dangerousSslNoopEnabled)
-	}
-	val updateSslNoop: (Boolean) -> Unit = { bool ->
-		sslNoopChecked = bool
-		preferenceManager.dangerousSslNoopEnabled = bool
-		sessionManager.refreshClient()
-		exoStateHolder.reloadNetworkDataSource()
 	}
 
 	Scaffold(
@@ -180,21 +287,11 @@ fun SettingsConnectionOptionsScreen() {
 							}
 						}
 					)
-					SettingsToggleItem(
-						checked = sslNoopChecked,
-						onCheckedChange = updateSslNoop,
-						content = { Text(stringResource(R.string.option_ignore_ssl_certificates)) },
-						supportingContent = { Text(stringResource(R.string.subtitle_ignore_ssl_certificates)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(
-							index = 1,
-							count = 3
-						)
-					)
 					SettingsNavItem(
 						content = { Text(stringResource(R.string.option_custom_headers)) },
 						supportingContent = { Text(stringResource(R.string.subtitle_custom_headers)) },
 						shapes = SegmentedListItemDefaults.segmentedShapes(
-							index = 2,
+							index = 1,
 							count = 3
 						),
 						onClick = dropUnlessResumed {
@@ -203,8 +300,40 @@ fun SettingsConnectionOptionsScreen() {
 							}
 						}
 					)
+					SettingsToggleItem(
+						checked = tlsOverrideEnabled,
+						onCheckedChange = updateTlsOverride,
+						enabled = isHttpsServer && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && activity != null,
+						shapes = SegmentedListItemDefaults.segmentedShapes(
+							index = 2,
+							count = 3
+						),
+						content = { Text(stringResource(R.string.option_ignore_ssl_certificates)) },
+						supportingContent = {
+							val fingerprint = tlsCertificateFingerprint
+							if (tlsOverrideEnabled && fingerprint != null) {
+								Text(
+									stringResource(
+										R.string.subtitle_tls_override_pinned,
+										tlsCertificateSubject.orEmpty(),
+										fingerprint
+									)
+								)
+							} else if (tlsOverrideEnabled) {
+								Text(stringResource(R.string.subtitle_tls_override_waiting))
+							} else {
+								Text(stringResource(R.string.subtitle_ignore_ssl_certificates))
+							}
+						}
+					)
 				}
 			}
 		}
 	}
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+	is FragmentActivity -> this
+	is ContextWrapper -> baseContext.findFragmentActivity()
+	else -> null
 }

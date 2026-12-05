@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -51,11 +51,13 @@ import kotlinx.serialization.json.Json
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.designsystem.theme.defaultFont
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.Markdown
 import zavorateam.yabslushal.ui.component.dialog.LinkConfirmationDialog
-import zavorateam.yabslushal.ui.theme.defaultFont
 import zavorateam.yabslushal.util.Logger
+import zavorateam.yabslushal.util.network.TlsOverrideManager
+import zavorateam.yabslushal.util.network.createHttpClient
 
 @Serializable
 data class ForgejoRelease(
@@ -65,15 +67,21 @@ data class ForgejoRelease(
 )
 
 class ChangelogViewModel(
-	context: Context
+	context: Context,
+	tlsOverrideManager: TlsOverrideManager
 ) : ViewModel() {
 	val release: StateFlow<ForgejoRelease?>
 		field = MutableStateFlow(null)
 
-	private val updateClient = HttpClient {
+	private val updateClient = createHttpClient(tlsOverrideManager = tlsOverrideManager) {
 		install(ContentNegotiation) {
 			json(Json { ignoreUnknownKeys = true })
 		}
+	}
+
+	override fun onCleared() {
+		updateClient.close()
+		super.onCleared()
 	}
 
 	init {
@@ -99,6 +107,8 @@ class ChangelogViewModel(
 				if (remoteVersion > localVersion || "$remoteVersion".length != "$localVersion".length)
 					release
 				else null
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				Logger.e("ChangelogViewModel", "couldn't check for updates", e)
 				null

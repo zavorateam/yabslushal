@@ -6,6 +6,7 @@
 
 package zavorateam.yabslushal.ui.screen.nowPlaying
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,19 +41,19 @@ import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSheetState
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.NowPlayingBackgroundStyle
 import zavorateam.yabslushal.domain.model.settings.ToolbarPosition
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.KeyboardArrowDown
+import zavorateam.yabslushal.icons.outlined.List
+import zavorateam.yabslushal.icons.outlined.Lyrics
+import zavorateam.yabslushal.playback.PlayerRepository
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.BlendBackground
 import zavorateam.yabslushal.ui.component.layout.SheetScaffold
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.toolbar.SheetActionButton
 import zavorateam.yabslushal.ui.component.toolbar.SheetToolbar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.KeyboardArrowDown
-import zavorateam.yabslushal.ui.icons.outlined.List
-import zavorateam.yabslushal.ui.icons.outlined.Lyrics
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.nowPlaying.component.controls.NowPlayingArtworkPager
 import zavorateam.yabslushal.ui.screen.nowPlaying.component.rows.NowPlayingControlsRow
@@ -59,7 +63,7 @@ import zavorateam.yabslushal.ui.screen.nowPlaying.viewmodel.NowPlayingViewModel
 @Composable
 fun NowPlayingScreen() {
 	val preferenceManager = koinInject<PreferenceManager>()
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val backStack = LocalNavStack.current
 
 	val currentScreen = backStack.lastOrNull()
@@ -103,7 +107,8 @@ fun NowPlayingScreen() {
 								imageVector = Icons.Outlined.KeyboardArrowDown,
 								contentDescription = stringResource(R.string.action_navigate_back)
 							)
-						}
+						},
+						shadowElevation = 4.dp
 					)
 				},
 				actions = {
@@ -133,13 +138,26 @@ fun NowPlayingScreen() {
 				)
 			}
 			if (!isPlayerCurrent) return@Box
+			val toolbarPosition = preferenceManager.nowPlayingToolbarPosition
+			val toolbarIsBottom = toolbarPosition == ToolbarPosition.Bottom
+			Box(
+				modifier = Modifier
+					.fillMaxWidth()
+					.height(200.dp)
+					.background(
+						brush = Brush.verticalGradient(
+							0f to Color.Black.copy(alpha = if (toolbarIsBottom) 0.0f else 0.5f),
+							1f to Color.Black.copy(alpha = if (toolbarIsBottom) 0.5f else 0.0f),
+						)
+					)
+					.align(if (toolbarIsBottom) Alignment.BottomCenter else Alignment.TopCenter)
+			)
 			BoxWithConstraints(
 				modifier = Modifier
 					.padding(horizontal = 8.dp)
 					.fillMaxSize()
 			) {
 				val isLandscape = maxWidth > maxHeight
-				val toolbarPosition = preferenceManager.nowPlayingToolbarPosition
 				val padding = when {
 					isLandscape -> contentPadding
 					toolbarPosition == ToolbarPosition.Top -> contentPadding.plus(

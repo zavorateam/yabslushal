@@ -8,21 +8,21 @@ package zavorateam.yabslushal.ui.navigation
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Album
-import zavorateam.yabslushal.ui.icons.filled.Artist
-import zavorateam.yabslushal.ui.icons.filled.Genre
-import zavorateam.yabslushal.ui.icons.filled.LibraryMusic
-import zavorateam.yabslushal.ui.icons.filled.Radio
-import zavorateam.yabslushal.ui.icons.outlined.Album
-import zavorateam.yabslushal.ui.icons.outlined.Artist
-import zavorateam.yabslushal.ui.icons.outlined.Genre
-import zavorateam.yabslushal.ui.icons.outlined.LibraryMusic
-import zavorateam.yabslushal.ui.icons.outlined.Note
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistPlay
-import zavorateam.yabslushal.ui.icons.outlined.Radio
-import zavorateam.yabslushal.ui.icons.outlined.Search
-import zavorateam.yabslushal.ui.icons.outlined.Statistics
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Album
+import zavorateam.yabslushal.icons.filled.Artist
+import zavorateam.yabslushal.icons.filled.Genre
+import zavorateam.yabslushal.icons.filled.LibraryMusic
+import zavorateam.yabslushal.icons.filled.Radio
+import zavorateam.yabslushal.icons.outlined.Album
+import zavorateam.yabslushal.icons.outlined.Artist
+import zavorateam.yabslushal.icons.outlined.Genre
+import zavorateam.yabslushal.icons.outlined.LibraryMusic
+import zavorateam.yabslushal.icons.outlined.Note
+import zavorateam.yabslushal.icons.outlined.PlaylistPlay
+import zavorateam.yabslushal.icons.outlined.Radio
+import zavorateam.yabslushal.icons.outlined.Search
+import zavorateam.yabslushal.icons.outlined.Statistics
 
 enum class NavigationTab(
 	val destination: Screen,

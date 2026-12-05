@@ -35,12 +35,12 @@ import com.materialkolor.rememberDynamicColorScheme
 import dev.zt64.compose.pipette.HsvColor
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.domain.model.DomainRadio
 import zavorateam.yabslushal.domain.model.settings.ThemeMode
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Radio
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.preferences.PreferenceManager
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Radio
 import kotlin.math.abs
 
 @Composable

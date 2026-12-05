@@ -15,11 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.toImmutableList
+import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.DomainPlaylistListType
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Sort
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Sort
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.sheet.SortSheet
 
@@ -59,7 +60,16 @@ fun PlaylistListScreenSortButton(
 			entries = entries,
 			selectedSorting = selectedSorting,
 			selectedReversed = selectedReversed,
-			label = { stringResource(it.displayName) },
+			label = {
+				stringResource(
+					when (it) {
+						DomainPlaylistListType.Name -> R.string.option_sort_playlist_by_name
+						DomainPlaylistListType.DateAdded -> R.string.option_sort_playlist_date_added
+						DomainPlaylistListType.Duration -> R.string.option_sort_playlist_duration
+						DomainPlaylistListType.Random -> R.string.option_sort_random
+					}
+				)
+			},
 			onSetSorting = onSetSorting,
 			onSetReversed = onSetReversed,
 			onDismissRequest = { expanded = false },

@@ -43,8 +43,8 @@ import zavorateam.yabslushal.domain.model.lyrics.LyricsProvider
 import zavorateam.yabslushal.ui.component.common.ErrorBox
 import zavorateam.yabslushal.ui.component.sheet.ModalBottomSheet
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.DragHandle
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.DragHandle
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.LyricsPriorityViewModel
 import zavorateam.yabslushal.ui.util.DraggableListState
 import zavorateam.yabslushal.ui.util.dragHandle

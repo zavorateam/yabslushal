@@ -10,8 +10,12 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import java.util.Objects
+import zavorateam.yabslushal.util.network.TlsOverrideManager
 
-class ActivityProvider(application: Application) : Application.ActivityLifecycleCallbacks {
+class ActivityProvider(
+	application: Application,
+	private val tlsOverrideManager: TlsOverrideManager
+) : Application.ActivityLifecycleCallbacks {
 	private var activeActivity: Activity? = null
 
 	/**
@@ -24,14 +28,20 @@ class ActivityProvider(application: Application) : Application.ActivityLifecycle
 	override fun onActivityPaused(activity: Activity) {}
 	override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 	override fun onActivityStarted(activity: Activity) {}
-	override fun onActivityStopped(activity: Activity) {}
+	override fun onActivityStopped(activity: Activity) {
+		if (activity === activeActivity && !activity.isChangingConfigurations) {
+			tlsOverrideManager.clear()
+		}
+	}
 
 	override fun onActivityResumed(activity: Activity) {
 		activeActivity = activity
 	}
 
 	override fun onActivityDestroyed(activity: Activity) {
-		activeActivity = null
+		if (activity === activeActivity) {
+			activeActivity = null
+		}
 	}
 
 	init {

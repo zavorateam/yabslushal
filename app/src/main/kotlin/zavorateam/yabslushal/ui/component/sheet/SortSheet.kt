@@ -35,15 +35,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.ListArrow
-import zavorateam.yabslushal.ui.icons.outlined.Heart
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Heart
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.Grid
+import zavorateam.yabslushal.icons.outlined.List
+import zavorateam.yabslushal.icons.outlined.ListArrow
+import zavorateam.yabslushal.icons.outlined.Star
+import zavorateam.yabslushal.ui.util.label
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,10 +171,14 @@ fun <T> SortSheet(
 							),
 							onClick = { onSetViewMode(viewMode) },
 							selected = selectedViewMode == viewMode,
-							label = { Text(stringResource(viewMode.displayName)) },
+							label = { Text(viewMode.label()) },
 							icon = {
+								val icon = when (viewMode) {
+									ListViewMode.Grid -> Icons.Outlined.Grid
+									ListViewMode.List -> Icons.Outlined.List
+								}
 								Icon(
-									imageVector = viewMode.icon,
+									imageVector = icon,
 									contentDescription = null
 								)
 							}

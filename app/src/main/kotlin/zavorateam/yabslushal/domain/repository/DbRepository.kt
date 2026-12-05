@@ -7,18 +7,13 @@
 package zavorateam.yabslushal.domain.repository
 
 import androidx.room3.concurrent.AtomicInt
-import dev.zt64.subsonic.api.model.SubsonicException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.dao.AlbumDao
 import zavorateam.yabslushal.database.dao.ArtistDao
@@ -28,6 +23,9 @@ import zavorateam.yabslushal.database.dao.PlaylistDao
 import zavorateam.yabslushal.database.dao.RadioDao
 import zavorateam.yabslushal.database.dao.SongDao
 import zavorateam.yabslushal.database.dao.SyncActionDao
+import zavorateam.yabslushal.database.dao.canPruneRemoteSnapshot
+import zavorateam.yabslushal.database.dao.hasCompleteItemCountSnapshot
+import zavorateam.yabslushal.database.dao.isNonOverlappingSnapshotPage
 import zavorateam.yabslushal.database.entity.AlbumEntity
 import zavorateam.yabslushal.database.entity.ArtistEntity
 import zavorateam.yabslushal.database.entity.PlaylistEntity
@@ -36,11 +34,12 @@ import zavorateam.yabslushal.database.entity.SongEntity
 import zavorateam.yabslushal.database.mapper.toDomainModel
 import zavorateam.yabslushal.database.mapper.toEntity
 import zavorateam.yabslushal.domain.manager.session.SessionManager
+import zavorateam.yabslushal.domain.model.DomainAlbum
+import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainArtist
+import zavorateam.yabslushal.domain.server.ServerException
 import zavorateam.yabslushal.util.Logger
 import kotlin.coroutines.cancellation.CancellationException
-import dev.zt64.subsonic.api.model.Album as ApiAlbum
-import dev.zt64.subsonic.api.model.AlbumListType as ApiAlbumListType
 
 class DbRepository(
 	private val albumDao: AlbumDao,
@@ -53,9 +52,13 @@ class DbRepository(
 	private val syncDao: SyncActionDao,
 	private val sessionManager: SessionManager
 ) {
-	private val concurrentRequestLimit = Semaphore(20)
+	private val concurrentRequestLimit = Semaphore(4)
+	private val albumFetchBatchSize = 4
 
 	private val dbChunkSize = 500 // should be enough
+
+	private suspend fun isJellyfinServer(): Boolean =
+		sessionManager.api.serverInfo().type.equals("jellyfin", ignoreCase = true)
 
 	private suspend fun <T> runDbOp(block: suspend () -> T): Result<T> =
 		withContext(Dispatchers.IO) {
@@ -96,7 +99,7 @@ class DbRepository(
 			progressCallback(0.02f, R.string.info_syncing_radios)
 			try {
 				syncRadios().getOrThrow()
-			} catch (ex: SubsonicException) {
+			} catch (ex: ServerException) {
 				Logger.e(
 					tag = "DbRepository",
 					msg = "could not sync radio stations, maybe this server doesn't support it",
@@ -109,6 +112,13 @@ class DbRepository(
 
 			progressCallback(0.07f, R.string.info_syncing_playlists)
 			val playlists = syncPlaylists().getOrThrow()
+			val canPrunePlaylistSnapshot = !isJellyfinServer()
+			val hasUnrefreshedCachedPlaylists =
+				playlists.isEmpty() && playlistDao.getAllPlaylistIds().isNotEmpty()
+			val playlistSnapshotComplete =
+				canPrunePlaylistSnapshot &&
+				!hasUnrefreshedCachedPlaylists &&
+				canPruneRemoteSnapshot(playlists.map { it.playlistId })
 
 			val validAlbumIds = mutableSetOf<String>()
 			val validSongIds = mutableSetOf<String>()
@@ -120,28 +130,59 @@ class DbRepository(
 
 			validAlbumIds.addAll(libraryResult.first)
 			validSongIds.addAll(libraryResult.second)
+			val hasUnrefreshedCachedAlbums =
+				libraryResult.first.isEmpty() && albumDao.getAlbumCount() > 0
 
 			val totalPlaylists = playlists.size
 			if (totalPlaylists > 0) {
 				val completedPlaylists = AtomicInt(0)
 
-				playlists.map { playlist ->
+				val playlistSongIds = playlists.map { playlist ->
 					async {
 						concurrentRequestLimit.withPermit {
-							val playlistSongIds =
-								syncPlaylistSongs(playlist.playlistId).getOrThrow()
-							validSongIds.addAll(playlistSongIds)
-
+							val ids = syncPlaylistSongs(playlist.playlistId).getOrThrow()
 							val done = completedPlaylists.incrementAndGet()
 							val globalProgress = 0.75f + (0.25f * (done.toFloat() / totalPlaylists))
 							progressCallback(globalProgress, R.string.info_syncing_playlists)
+							ids
 						}
 					}
 				}.awaitAll()
+				playlistSongIds.forEach { validSongIds.addAll(it) }
 			}
 
-			albumDao.deleteObsoleteAlbums(validAlbumIds)
-			songDao.deleteObsoleteSongs(validSongIds)
+			if (canPruneRemoteSnapshot(
+				playlists.map { it.playlistId },
+				isComplete = playlistSnapshotComplete
+			)) {
+				playlistDao.deleteObsoletePlaylists(playlists.map { it.playlistId }.toSet())
+			} else {
+				Logger.w("DbRepository", "Playlist snapshot was empty or incomplete; preserving cached playlists")
+			}
+
+			if (canPruneRemoteSnapshot(
+				validAlbumIds,
+				isComplete = !hasUnrefreshedCachedAlbums
+			)) {
+				albumDao.deleteObsoleteAlbums(validAlbumIds)
+				if (playlistSnapshotComplete && !hasUnrefreshedCachedAlbums) {
+					songDao.deleteObsoleteSongs(validSongIds)
+				} else {
+					Logger.w(
+						"DbRepository",
+						"Playlist snapshot was incomplete; preserving cached songs that may belong to unlisted playlists"
+					)
+				}
+			} else {
+				Logger.w(
+					"DbRepository",
+					"Library snapshot was empty or incomplete; preserving cached albums and songs instead of pruning"
+				)
+			}
+
+			if (hasUnrefreshedCachedPlaylists || hasUnrefreshedCachedAlbums) {
+				throw IllegalStateException("Remote library snapshot was empty or incomplete; retrying sync")
+			}
 
 			progressCallback(1.0f, R.string.info_syncing_finished)
 		}
@@ -152,23 +193,37 @@ class DbRepository(
 	): Result<Pair<Set<String>, Set<String>>> = runDbOp {
 		val pageSize = 500
 		var offset = 0
-		val allAlbumSummaries = mutableListOf<ApiAlbum>()
+		val allAlbumSummaries = mutableListOf<DomainAlbum>()
+		val seenAlbumIds = mutableSetOf<String>()
 
 		onProgress(0.0f, R.string.info_syncing_albums)
 		while (true) {
 			val batch =
-				sessionManager.api.getAlbumsID3(
-					ApiAlbumListType.AlphabeticalByName,
+				sessionManager.api.getAlbums(
+					DomainAlbumListType.AlphabeticalByName,
 					pageSize,
 					offset
 				)
 			if (batch.isEmpty()) break
+
+			val batchIds = batch.map { it.id }
+			if (!isNonOverlappingSnapshotPage(seenAlbumIds, batchIds)) {
+				throw IllegalStateException(
+					"Album list pagination repeated IDs at offset $offset; refusing to use an incomplete snapshot"
+				)
+			}
+			seenAlbumIds.addAll(batchIds)
 			allAlbumSummaries.addAll(batch)
-			if (batch.size < pageSize) break
-			offset += pageSize
+			offset += batch.size
 		}
 
-		if (allAlbumSummaries.isEmpty()) return@runDbOp emptySet<String>() to emptySet()
+		if (allAlbumSummaries.isEmpty()) {
+			Logger.w(
+				"DbRepository",
+				"Album list endpoint returned an empty snapshot; local data will be preserved"
+			)
+			return@runDbOp emptySet<String>() to emptySet()
+		}
 
 		val totalAlbums = allAlbumSummaries.size
 		val completedAlbums = AtomicInt(0)
@@ -179,88 +234,65 @@ class DbRepository(
 
 		onProgress(0.1f, R.string.info_syncing_albums)
 
-		val albumChannel = Channel<ApiAlbum>(capacity = 100)
+		val summariesMap = allAlbumSummaries.associateBy { it.id }
+		val albumBatch = mutableListOf<AlbumEntity>()
+		val songBatch = mutableListOf<SongEntity>()
 
-		coroutineScope {
-			launch(Dispatchers.IO) {
-				allAlbumSummaries.map { summary ->
-					launch {
+		for (summaryBatch in allAlbumSummaries.chunked(albumFetchBatchSize)) {
+			val albums = coroutineScope {
+				summaryBatch.map { summary ->
+					async {
 						concurrentRequestLimit.withPermit {
-							try {
-								val album = sessionManager.api.getAlbum(summary.id)
-
-								val done = completedAlbums.incrementAndGet()
-								val fetchProgress = 0.1f + (0.8f * (done.toFloat() / totalAlbums))
-								onProgress(fetchProgress, R.string.info_syncing_albums)
-
-								albumChannel.send(album)
-							} catch (e: Exception) {
-								if (e is SerializationException) {
-									Logger.e(
-										"DbRepository",
-										"could not deserialize album ${summary.id} (${summary.name}); skipping it",
-										e
-									)
-								} else if (e.message != null && e.message!!.contains("DATA_NOT_FOUND")) {
-									Logger.e(
-										"DbRepository",
-										"album with id ${summary.id} (${summary.name}) not found; skipping it",
-										e
-									)
-								} else {
-									throw e
-								}
-							}
+							sessionManager.api.getAlbum(summary.id)
 						}
 					}
-				}.joinAll()
-				albumChannel.close()
+				}.awaitAll()
 			}
 
-			launch(Dispatchers.IO) {
-				val albumBatch = mutableListOf<AlbumEntity>()
-				val songBatch = mutableListOf<SongEntity>()
-				val summariesMap = allAlbumSummaries.associateBy { it.id }
+			for (album in albums) {
+				check(hasCompleteItemCountSnapshot(album.songCount, album.songs.size)) {
+					"Album ${album.id} returned ${album.songs.size} songs but advertises ${album.songCount}; refusing to prune an incomplete library snapshot"
+				}
+				val summary = summariesMap[album.id]
+				val albumEntity = album.toEntity(
+					artistIdOverride = summary?.artistId,
+					artistNameOverride = summary?.artistName
+				)
+				albumBatch.add(albumEntity)
+				allValidAlbumIds.add(albumEntity.albumId)
 
-				for (album in albumChannel) {
-					val summary = summariesMap[album.id]
-					val albumEntity = album.toEntity(
-						artistIdOverride = summary?.artistId,
-						artistNameOverride = summary?.artistName
+				album.songs.forEach { song ->
+					val songEntity = song.toEntity(
+						artistIdOverride = albumEntity.artistId.takeIf { song.artistId.isBlank() },
+						artistNameOverride = albumEntity.artistName.takeIf { song.artistName.isNullOrBlank() }
 					)
-					albumBatch.add(albumEntity)
-					allValidAlbumIds.add(albumEntity.albumId)
-
-					album.songs.forEach { song ->
-						val songEntity = song.toEntity(
-							artistIdOverride = albumEntity.artistId.takeIf { song.artistId.isNullOrBlank() },
-							artistNameOverride = albumEntity.artistName.takeIf { song.artistName.isNullOrBlank() }
-						)
-						songBatch.add(songEntity)
-						allValidSongIds.add(songEntity.songId)
-					}
-
-					if (albumBatch.size >= dbChunkSize || songBatch.size >= 1500) {
-						albumDao.insertAlbums(albumBatch)
-						songDao.insertSongs(songBatch)
-
-						finalSongsSynced += songBatch.size
-						albumBatch.clear()
-						songBatch.clear()
-					}
+					songBatch.add(songEntity)
+					allValidSongIds.add(songEntity.songId)
 				}
 
-				if (albumBatch.isNotEmpty() || songBatch.isNotEmpty()) {
-					if (albumBatch.isNotEmpty()) albumDao.insertAlbums(albumBatch)
-					if (songBatch.isNotEmpty()) songDao.insertSongs(songBatch)
+				if (albumBatch.size >= dbChunkSize || songBatch.size >= 1500) {
+					albumDao.insertAlbums(albumBatch)
+					songDao.insertSongs(songBatch)
 					finalSongsSynced += songBatch.size
+					albumBatch.clear()
+					songBatch.clear()
 				}
+
+				val done = completedAlbums.incrementAndGet()
+				val fetchProgress = 0.1f + (0.8f * (done.toFloat() / totalAlbums))
+				onProgress(fetchProgress, R.string.info_syncing_albums)
 			}
+		}
+
+		if (albumBatch.isNotEmpty() || songBatch.isNotEmpty()) {
+			if (albumBatch.isNotEmpty()) albumDao.insertAlbums(albumBatch)
+			if (songBatch.isNotEmpty()) songDao.insertSongs(songBatch)
+			finalSongsSynced += songBatch.size
 		}
 
 		Logger.i(
 			"DbRepository",
-			"- Songs Synced: $totalAlbums albums, $finalSongsSynced songs"
+			"- Sync result: $totalAlbums albums, $finalSongsSynced songs"
 		)
 
 		onProgress(1.0f, R.string.info_syncing_saved)
@@ -270,50 +302,35 @@ class DbRepository(
 	suspend fun syncPlaylists(): Result<List<PlaylistEntity>> = runDbOp {
 		val remotePlaylists = sessionManager.api.getPlaylists()
 		val playlistEntities = remotePlaylists.map { it.toEntity() }
-		val validPlaylistIds = playlistEntities.map { it.playlistId }.toSet()
-
 		playlistEntities.chunked(dbChunkSize).forEach { chunk ->
 			playlistDao.insertPlaylists(chunk)
 		}
 
-		playlistDao.deleteObsoletePlaylists(validPlaylistIds)
-
-		Logger.i("DbRepository", "- Playlists Synced: ${playlistEntities.size} playlists found")
+		Logger.i("DbRepository", "- Playlist sync result: ${playlistEntities.size} playlists found")
 
 		playlistEntities
 	}
 
 	suspend fun syncPlaylistSongs(playlistId: String): Result<Set<String>> = runDbOp {
-		val playlist = try {
-			sessionManager.api.getPlaylist(playlistId)
-		} catch (e: Exception) {
-			if (e is SerializationException) {
-				Logger.e(
-					"DbRepository",
-					"could not deserialize playlist $playlistId; skipping it",
-					e
-				)
-				return@runDbOp emptySet<String>()
-			} else {
-				throw e
-			}
+		val playlist = sessionManager.api.getPlaylist(playlistId)
+		check(playlist.id == playlistId) {
+			"Playlist detail response ID ${playlist.id} did not match requested ID $playlistId"
 		}
 		val songEntities = playlist.songs.map { it.toEntity() }
+		check(hasCompleteItemCountSnapshot(playlist.songCount, songEntities.size)) {
+			"Playlist $playlistId returned ${songEntities.size} songs but advertises ${playlist.songCount}; preserving cached playlist songs"
+		}
 		val songIds = songEntities.map { it.songId }.toSet()
 
-		if (songEntities.isNotEmpty()) {
-			songEntities.chunked(dbChunkSize).forEach { chunk ->
-				songDao.insertSongs(chunk)
-			}
-
-			val crossRefs = songEntities.mapIndexed { index, it ->
-				PlaylistSongCrossRef(playlistId = playlistId, songId = it.songId, position = index)
-			}
-
-			playlistDao.replacePlaylistSongs(playlistId, crossRefs)
-		} else {
-			playlistDao.deletePlaylistSongCrossRefs(playlistId)
+		songEntities.chunked(dbChunkSize).forEach { chunk ->
+			songDao.insertSongs(chunk)
 		}
+
+		val crossRefs = songEntities.mapIndexed { index, it ->
+			PlaylistSongCrossRef(playlistId = playlistId, songId = it.songId, position = index)
+		}
+
+		playlistDao.replacePlaylistSongs(playlistId, crossRefs)
 
 		Logger.i("DbRepository", "- Playlist [$playlistId] synced: ${songEntities.size} songs")
 		songIds
@@ -326,7 +343,13 @@ class DbRepository(
 		entities.chunked(dbChunkSize).forEach { chunk ->
 			genreDao.insertGenres(chunk)
 		}
-		genreDao.deleteObsoleteGenres(entities.map { it.genreName }.toSet())
+		if (isJellyfinServer()) {
+			Logger.w("DbRepository", "Skipping genre pruning because Jellyfin collection pagination metadata is unavailable")
+		} else if (canPruneRemoteSnapshot(entities)) {
+			genreDao.deleteObsoleteGenres(entities.map { it.genreName }.toSet())
+		} else {
+			Logger.w("DbRepository", "Genre snapshot was empty or incomplete; preserving cached genres")
+		}
 
 		Logger.i("DbRepository", "- Genres Synced: ${entities.size} genres found")
 	}
@@ -359,27 +382,37 @@ class DbRepository(
 		//	)
 		//	artists.clear()
 
-		val batch = sessionManager.api.getArtists().index
-			.flatMap { index -> index.artists.map { artist -> artist.toEntity() } }
+		val batch = sessionManager.api.getArtists()
+			.map { it.toEntity() }
 		artists.addAll(batch)
 		//}
 
 		artists.chunked(dbChunkSize).forEach { chunk ->
 			artistDao.insertArtists(chunk)
 		}
-		artistDao.deleteObsoleteArtists(artists.map { it.artistId }.toSet())
+		if (isJellyfinServer()) {
+			Logger.w("DbRepository", "Skipping artist pruning because Jellyfin collection pagination metadata is unavailable")
+		} else if (canPruneRemoteSnapshot(artists)) {
+			artistDao.deleteObsoleteArtists(artists.map { it.artistId }.toSet())
+		} else {
+			Logger.w("DbRepository", "Artist snapshot was empty or incomplete; preserving cached artists")
+		}
 
 		Logger.i("DbRepository", "- Artists Synced: ${artists.size} artists found")
 	}
 
 	suspend fun syncRadios(): Result<Unit> = runDbOp {
-		val remoteRadios = sessionManager.api.getInternetRadioStations()
+		val remoteRadios = sessionManager.radio?.getRadioStations().orEmpty()
 		val entities = remoteRadios.map { it.toEntity() }
 
 		entities.chunked(dbChunkSize).forEach { chunk ->
 			radioDao.insertRadios(chunk)
 		}
-		radioDao.deleteObsoleteRadios(entities.map { it.radioId }.toSet())
+		if (canPruneRemoteSnapshot(entities)) {
+			radioDao.deleteObsoleteRadios(entities.map { it.radioId }.toSet())
+		} else {
+			Logger.w("DbRepository", "Radio snapshot was empty or unavailable; preserving cached radio stations")
+		}
 
 		Logger.i("DbRepository", "- Radios Synced: ${entities.size} stations found")
 	}

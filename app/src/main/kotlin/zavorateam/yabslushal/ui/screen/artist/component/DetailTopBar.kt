@@ -27,9 +27,9 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.toPersistentList
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.MoreVert
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.MoreVert
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.sheet.ArtistSheet
@@ -49,7 +49,7 @@ fun ArtistDetailScreenTopBar(
 		if (scrolled) 1f else 0f
 	)
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 
 	var playlistDialogShown by rememberSaveable { mutableStateOf(false) }
 
@@ -87,7 +87,7 @@ fun ArtistDetailScreenTopBar(
 							},
 							onAddToQueue = {
 								state.albums.forEach { album ->
-									player.addToQueue(album)
+									player.appendQueue(album)
 								}
 							},
 							onAddAllToPlaylist = {

@@ -18,22 +18,24 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.database.mapper.toDomainModel
-import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
+import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainAlbumInfo
+import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.repository.AlbumRepository
 import zavorateam.yabslushal.domain.repository.CollectionRepository
 import zavorateam.yabslushal.domain.repository.SongRepository
 import zavorateam.yabslushal.ui.viewmodel.AsyncViewModel
+import zavorateam.yabslushal.util.Logger
 
 data class CollectionViewState(
 	val collection: DomainSongCollection? = null,
+	val isCoverAbsent: Boolean = false,
 	val starred: Boolean = false,
 	val rating: Int = 0,
 	val albumInfo: DomainAlbumInfo? = null,
@@ -88,12 +90,17 @@ class CollectionDetailViewModel(
 
 	fun refreshCollection(fullRefresh: Boolean) = launch {
 		val collection = repository.getCollection(fullRefresh, collectionId)
+		val isCoverAbsent = runCatching {
+			sessionManager.playlistCovers?.isImageAbsent(playlistId = collectionId)
+		}.getOrNull() ?: false
+
 		val state = if (collection is DomainAlbum) {
 			CollectionViewState(
 				collection = collection,
+				isCoverAbsent,
 				starred = albumRepository.isAlbumStarred(collection.id),
 				rating = albumRepository.getAlbumRating(collection.id),
-				albumInfo = repository.getAlbumInfo(collectionId).toDomainModel()
+				albumInfo = repository.getAlbumInfo(collectionId)
 			)
 		} else {
 			CollectionViewState(collection = collection)
@@ -116,6 +123,38 @@ class CollectionDetailViewModel(
 
 	fun clearSelection() = updateData {
 		it.copy(selectedSong = null, selectedAlbum = null)
+	}
+
+	fun uploadPlaylistCover(bytes: ByteArray, contentType: String?) {
+		val playlist = data?.collection as? DomainPlaylist ?: return
+		launch {
+			runCatching {
+				sessionManager.playlistCovers?.uploadPlaylistCover(playlist.id, bytes, contentType)
+					?: error("Playlist cover upload is not supported")
+			}.onSuccess {
+				snackBarManager.notify(R.string.notice_cover_uploaded)
+				refreshCollection(true)
+			}.onFailure {
+				Logger.e("CollectionDetailViewModel", "playlist cover upload failed", it)
+				snackBarManager.notify(R.string.notice_cover_upload_failed)
+			}
+		}
+	}
+
+	fun removePlaylistCover() {
+		val playlist = data?.collection as? DomainPlaylist ?: return
+		launch {
+			runCatching {
+				sessionManager.playlistCovers?.removePlaylistCover(playlist.id)
+					?: error("Playlist cover removal is not supported")
+			}.onSuccess {
+				snackBarManager.notify(R.string.notice_cover_removed)
+				refreshCollection(true)
+			}.onFailure {
+				Logger.e("CollectionDetailViewModel", "playlist cover removal failed", it)
+				snackBarManager.notify(R.string.notice_cover_removal_failed)
+			}
+		}
 	}
 
 	fun removeFromPlaylist() {

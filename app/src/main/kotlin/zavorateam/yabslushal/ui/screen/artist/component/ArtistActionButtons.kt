@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadStatus
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Play
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.Shuffle
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Play
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.Shuffle
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun ArtistActionButtons(
