@@ -105,16 +105,7 @@ jobs:
             --head "$rollback_branch" \
             --base master \
             --title "revert: rollback CI failure $short_sha" \
-            --body "$(cat <<EOF
-          ## Automatic rollback
-
-          The master CI run for `$FAILED_SHA` failed twice in an application lint, unit-test, or APK build step.
-
-          This PR reverts that exact master commit. The required Android CI must pass on this revert before GitHub auto-merge can complete it.
-
-          Failed CI run: https://github.com/$REPOSITORY/actions/runs/$RUN_ID
-          EOF
-          )"
+            --body "$(printf '## Automatic rollback\n\nThe master CI run for `%s` failed twice in an application lint, unit-test, or APK build step.\n\nThis PR reverts that exact master commit. The required Android CI must pass on this revert before GitHub auto-merge can complete it.\n\nFailed CI run: https://github.com/%s/actions/runs/%s' "$FAILED_SHA" "$REPOSITORY" "$RUN_ID")"
 
           gh workflow run build.yml --repo "$REPOSITORY" --ref "$rollback_branch"
           echo "Opened and dispatched CI for $rollback_branch."
