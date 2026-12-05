@@ -40,7 +40,7 @@ jobs:
 
           readonly safe_branch="automation/upstream-safe-sync"
           readonly full_branch="automation/upstream-sync"
-          readonly risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
+          readonly risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^build-logic/|^buildSrc/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|(^|/)network_security_config\.xml$|(^|/)(.*\.lockfile|gradle\.lockfile)$|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
 
           git remote add upstream https://github.com/ssalggnikool/Navic.git
           git fetch --prune origin master
