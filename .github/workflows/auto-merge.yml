@@ -1,0 +1,64 @@
+name: Auto-merge verified automation PRs
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge only eligible automation PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          CI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$CI_BRANCH" in
+            automation/upstream-safe-sync|automation/rollback-*) ;;
+            *)
+              echo "Not an automation branch; no auto-merge action."
+              exit 0
+              ;;
+          esac
+
+          pr_number="$(gh pr list --repo "$REPOSITORY" --head "$CI_BRANCH" --base master --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr_number" ]; then
+            echo "No open master PR exists for $CI_BRANCH."
+            exit 0
+          fi
+
+          pr="$(gh pr view "$pr_number" --repo "$REPOSITORY" --json headRefName,headRefOid,baseRefName,isDraft)"
+          pr_branch="$(jq -r '.headRefName' <<<"$pr")"
+          pr_sha="$(jq -r '.headRefOid' <<<"$pr")"
+          pr_base="$(jq -r '.baseRefName' <<<"$pr")"
+          is_draft="$(jq -r '.isDraft' <<<"$pr")"
+
+          if [ "$pr_branch" != "$CI_BRANCH" ] || [ "$pr_base" != "master" ] || [ "$pr_sha" != "$CI_SHA" ] || [ "$is_draft" = "true" ]; then
+            echo "PR metadata does not match the successful CI run; refusing auto-merge."
+            exit 0
+          fi
+
+          if [[ "$CI_BRANCH" == "automation/upstream-safe-sync" ]]; then
+            changed_files="$(gh api --paginate "repos/$REPOSITORY/pulls/$pr_number/files" --jq '.[].filename')"
+            risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^build-logic/|^buildSrc/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|(^|/)network_security_config\.xml$|(^|/)(.*\.lockfile|gradle\.lockfile)$|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
+
+            if grep -E "$risky_pattern" <<<"$changed_files"; then
+              gh pr comment "$pr_number" --repo "$REPOSITORY" --body "Android CI passed, but this upstream sync touches protected high-risk paths. Auto-merge is withheld for manual review."
+              echo "Risky paths found; PR remains open."
+              exit 0
+            fi
+          fi
+
+          gh pr merge "$pr_number" --repo "$REPOSITORY" --auto --merge
+          echo "Enabled merge-commit auto-merge for PR #$pr_number."
