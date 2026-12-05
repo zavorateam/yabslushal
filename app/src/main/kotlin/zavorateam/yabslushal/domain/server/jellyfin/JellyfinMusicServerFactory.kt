@@ -7,6 +7,7 @@
 package zavorateam.yabslushal.domain.server.jellyfin
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import org.jellyfin.sdk.api.okhttp.OkHttpFactory
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.exception.InvalidContentException
@@ -94,6 +95,8 @@ class JellyfinMusicServerFactory(
 					pw = password
 				)
 			).content
+		} catch (e: CancellationException) {
+			throw e
 		} catch (e: InvalidStatusException) {
 			if (e.status == 401 || e.status == 400 || e.status == 403) {
 				throw InvalidCredentialsException("Invalid Jellyfin username or password", e)
