@@ -1,0 +1,100 @@
+name: Upstream sync
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Prepare Navic sync PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure bot identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge upstream and open or update PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          readonly sync_branch="automation/upstream-sync"
+          git remote add upstream https://github.com/ssalggnikool/Navic.git
+          git fetch --prune origin master
+          git fetch --prune upstream master
+
+          if git ls-remote --exit-code origin "refs/heads/$sync_branch" >/dev/null 2>&1; then
+            git fetch origin "$sync_branch"
+            git checkout -B "$sync_branch" FETCH_HEAD
+          else
+            git checkout -B "$sync_branch" origin/master
+          fi
+
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "The sync branch already contains the current upstream master."
+            exit 0
+          fi
+
+          if ! git merge --no-edit --no-ff upstream/master; then
+            conflicts="$(git diff --name-only --diff-filter=U || true)"
+            issue_number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"Upstream sync conflict" in:title' --json number --jq '.[0].number // empty')"
+            if [ -z "$issue_number" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "Upstream sync conflict requires resolution" \
+                --body "$(printf 'The scheduled Navic sync could not merge upstream/master into automation/upstream-sync.\n\nConflicting paths:\n%s\n\nResolve the conflicts in a dedicated branch, then rerun the Upstream sync workflow.' "$conflicts")"
+            else
+              gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" \
+                --body "$(printf 'A later sync attempt still conflicts.\n\nConflicting paths:\n%s' "$conflicts")"
+            fi
+            git merge --abort || true
+            exit 1
+          fi
+
+          git push origin "HEAD:refs/heads/$sync_branch"
+
+          pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$sync_branch" --base master --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr_number" ]; then
+            upstream_count="$(git rev-list --count origin/master..upstream/master)"
+            gh pr create --repo "$GITHUB_REPOSITORY" \
+              --head "$sync_branch" \
+              --base master \
+              --title "chore: sync Navic upstream ($upstream_count commits)" \
+              --body "$(cat <<'EOF'
+          ## Summary
+
+          Merge the latest `ssalggnikool/Navic:master` into the Yabslushal fork through a reviewable pull request.
+
+          ## Safety gates
+
+          - The Android CI workflow runs for every pull request and is required by branch protection.
+          - A separate workflow may enable GitHub auto-merge only after CI succeeds and the changed paths pass the risk filter.
+          - Changes to build configuration, dependencies, networking, TLS, authentication, playback, downloads, synchronization, Room/database code, native/vendor code, manifests, or workflows remain open for manual review.
+          - Merge conflicts stop this workflow and create or update an issue.
+
+          This PR preserves upstream merge history. It does not publish an application release.
+          EOF
+          )"
+          fi
+
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$sync_branch"
+          echo "Dispatched Android CI for $sync_branch (PR #$pr_number)."
