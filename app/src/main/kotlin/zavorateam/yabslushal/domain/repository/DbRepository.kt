@@ -342,8 +342,10 @@ class DbRepository(
 		}
 		if (isJellyfinServer()) {
 			Logger.w("DbRepository", "Skipping genre pruning because Jellyfin collection pagination metadata is unavailable")
-		} else {
+		} else if (canPruneRemoteSnapshot(entities)) {
 			genreDao.deleteObsoleteGenres(entities.map { it.genreName }.toSet())
+		} else {
+			Logger.w("DbRepository", "Genre snapshot was empty or incomplete; preserving cached genres")
 		}
 
 		Logger.i("DbRepository", "- Genres Synced: ${entities.size} genres found")
@@ -387,8 +389,10 @@ class DbRepository(
 		}
 		if (isJellyfinServer()) {
 			Logger.w("DbRepository", "Skipping artist pruning because Jellyfin collection pagination metadata is unavailable")
-		} else {
+		} else if (canPruneRemoteSnapshot(artists)) {
 			artistDao.deleteObsoleteArtists(artists.map { it.artistId }.toSet())
+		} else {
+			Logger.w("DbRepository", "Artist snapshot was empty or incomplete; preserving cached artists")
 		}
 
 		Logger.i("DbRepository", "- Artists Synced: ${artists.size} artists found")
@@ -401,7 +405,11 @@ class DbRepository(
 		entities.chunked(dbChunkSize).forEach { chunk ->
 			radioDao.insertRadios(chunk)
 		}
-		radioDao.deleteObsoleteRadios(entities.map { it.radioId }.toSet())
+		if (canPruneRemoteSnapshot(entities)) {
+			radioDao.deleteObsoleteRadios(entities.map { it.radioId }.toSet())
+		} else {
+			Logger.w("DbRepository", "Radio snapshot was empty or unavailable; preserving cached radio stations")
+		}
 
 		Logger.i("DbRepository", "- Radios Synced: ${entities.size} stations found")
 	}
