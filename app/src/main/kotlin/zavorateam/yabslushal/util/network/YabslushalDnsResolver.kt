@@ -8,6 +8,7 @@ package zavorateam.yabslushal.util.network
 
 import androidx.core.net.toUri
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,6 +93,8 @@ class YabslushalDnsResolver(
 				withContext(Dispatchers.IO) {
 					try {
 						this@YabslushalDnsResolver.lookup(host)
+					} catch (e: CancellationException) {
+						throw e
 					} catch (_: Exception) {
 						emptyList()
 					}
