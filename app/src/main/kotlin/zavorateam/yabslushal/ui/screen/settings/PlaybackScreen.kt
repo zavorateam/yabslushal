@@ -32,10 +32,10 @@ import zavorateam.yabslushal.BuildConfig
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.DiscordStatusType
 import zavorateam.yabslushal.domain.model.settings.ExplicitContentPlayback
 import zavorateam.yabslushal.playback.exoplayer.impl.listeners.ExoDiscordIntegration
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.NestedTopBarDefaults
@@ -48,6 +48,7 @@ import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsSliderItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
 import zavorateam.yabslushal.ui.screen.settings.dialog.CoverArtProvidersSheet
+import zavorateam.yabslushal.ui.util.label
 import kotlin.math.roundToInt
 
 @Composable
@@ -92,7 +93,7 @@ fun SettingsPlaybackScreen() {
 						selectedChoice = preferenceManager.explicitContentPlayback,
 						onChoiceSelected = { preferenceManager.explicitContentPlayback = it },
 						content = { Text(stringResource(R.string.option_explicit_playback)) },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 4)
 					)
 					SettingsNavItem(
@@ -187,7 +188,7 @@ fun SettingsPlaybackScreen() {
 								choices = DiscordStatusType.entries.toImmutableList(),
 								selectedChoice = preferenceManager.discordStatusType,
 								onChoiceSelected = { preferenceManager.discordStatusType = it },
-								label = { stringResource(it.displayName) },
+								label = { it.label() },
 								shapes = SegmentedListItemDefaults.segmentedShapes(
 									index = 1,
 									count = count

@@ -12,7 +12,7 @@ import androidx.paging.cachedIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
 import zavorateam.yabslushal.domain.model.DomainFilter

@@ -26,13 +26,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainSong
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
 
 @Composable
 fun QueueDuplicateDialog(
@@ -42,7 +42,7 @@ fun QueueDuplicateDialog(
 	onConfirm: (() -> Unit)? = null
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 
 	if (showDialog) {
 		FormDialog(

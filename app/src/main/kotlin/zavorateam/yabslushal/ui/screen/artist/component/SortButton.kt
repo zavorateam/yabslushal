@@ -15,11 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.persistentListOf
+import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.model.DomainArtistListType
 import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Sort
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Sort
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.sheet.SortSheet
 
@@ -61,7 +62,14 @@ fun ArtistListScreenSortButton(
 		SortSheet(
 			entries = entries,
 			selectedSorting = selectedSorting,
-			label = { stringResource(it.displayName) },
+			label = {
+				stringResource(
+					when (it) {
+						DomainArtistListType.AlphabeticalByName -> R.string.option_sort_alphabetical_by_name
+						DomainArtistListType.Random -> R.string.option_sort_random
+					}
+				)
+			},
 			onSetSorting = onSetSorting,
 			onDismissRequest = { expanded = false },
 			selectedViewMode = selectedViewMode,

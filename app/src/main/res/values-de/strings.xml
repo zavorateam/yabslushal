@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Navic, a Subsonic music streaming app for Android
+  ~ Copyright (c) 2026 paige
+  ~ SPDX-License-Identifier: GPL-3.0-only
+  -->
+
 <resources>
     <string name="action_add_to_another_playlist">Zu einer anderen Playlist hinzufügen</string>
     <string name="action_add_to_playlist">Zur Playlist hinzufügen</string>
@@ -52,7 +58,7 @@
     <string name="notice_deleted_playlist">Playlist gelöscht.</string>
     <string name="notice_deleted_share">Freigabe gelöscht.</string>
     <string name="notice_expiry">Läuft ab in %1$s</string>
-    <string name="notice_loading_lyrics">Lyrics werden geladen...\nDies kann eine Weile dauern.</string>
+    <string name="notice_loading_lyrics">Lyrics werden geladen…\nDies kann eine Weile dauern.</string>
     <string name="option_accent_colour">Akzentfarbe</string>
     <string name="option_account_password">Passwort</string>
     <string name="option_account_username">Benutzername</string>
@@ -78,11 +84,11 @@
     <string name="option_sort_starred">Favoriten</string>
     <string name="option_swipe_to_skip">Wischen zum Liedwechsel</string>
     <string name="option_use_marquee_text">Scrollenden Text verwenden</string>
-    <string name="subtitle_about">App Info, Version, Updates, Lizenzen</string>
+    <string name="subtitle_about">App-Info, Version, Updates, Lizenzen</string>
     <string name="subtitle_appearance">Stile, Farben, Layout, App-Symbol</string>
-    <string name="subtitle_bottom_app_bar">Passe den Mini Player und die Navigationsleiste an</string>
+    <string name="subtitle_bottom_app_bar">Passe den Miniplayer und die Navigationsleiste an</string>
     <string name="subtitle_enable_scrobbling">Scrobble abgespielte Titel auf deinem Musikserver</string>
-    <string name="subtitle_now_playing">Passe die jetzt spielend und Songtext Ansichten an</string>
+    <string name="subtitle_now_playing">Passe die Ansichten „Jetzt läuft“ und „Songtext“ an</string>
     <string name="subtitle_playlist">Playlist</string>
     <string name="title_about">Über diese App</string>
     <string name="title_albums">Alben</string>
@@ -112,9 +118,8 @@
     <string name="title_navigation_bar">Navigationsleiste</string>
     <string name="title_data_storage">Daten &amp; Speicher</string>
     <string name="title_sync_control">Synchronisationseinstellungen</string>
-    <string name="title_cache_management">Cacheverwaltung</string>
     <string name="title_danger_zone">Gefahrbereich</string>
-    <string name="title_mini_player">Mini-Player</string>
+    <string name="title_mini_player">Miniplayer</string>
     <string name="title_miscellaneous">Verschiedenes</string>
     <string name="title_layout">Anordnung</string>
     <string name="title_sort_by">Sortieren</string>
@@ -122,15 +127,15 @@
     <string name="title_bulk_download">Alle Alben herunterladen</string>
     <string name="title_confirm">Bestätigen</string>
     <string name="title_update">Update verfügbar</string>
-    <string name="subtitle_playback">Audio Effekte &amp; Verhalten, scrobbling</string>
+    <string name="subtitle_playback">Audioeffekte &amp; Verhalten, Scrobbling</string>
     <string name="subtitle_data_storage">Synchronisation, Datennutzung und Cache</string>
     <string name="subtitle_trigger_sync">Erzwingt ein sofortiges Laden der Audiothek</string>
     <string name="subtitle_pending_actions">%1$d Datei wartet auf Netzwerk</string>
-    <string name="subtitle_developer">Debugging, testen, logs</string>
+    <string name="subtitle_developer">Debugging, Testing, Logs</string>
     <string name="subtitle_gapless_playback">Experimentell. Benötigt einen Neustart. Kann Probleme mit der Wiedergabe des Audios verursachen</string>
     <string name="subtitle_audio_offload">Experimentell. Benötigt einen Neustart. Kann Probleme mit der Nahtlosen-Wiedergabe erzeugen</string>
     <string name="subtitle_now_playing_background_style">Wähle statisch aus, falls du Probleme mit deiner Performance hast</string>
-    <string name="subtitle_check_for_updates">Bei Start der App nach Updates suchen</string>
+    <string name="subtitle_check_for_updates">Überprüfe Codeberg für Updates beim starten der App</string>
     <string name="option_now_playing_background_style">Hintergrundstil</string>
     <string name="option_now_playing_background_style_static">Statisch</string>
     <string name="option_now_playing_background_style_dynamic">Dynamisch</string>
@@ -156,7 +161,7 @@
     <string name="option_custom_headers">Benutzerdefinierte Server-Header</string>
     <string name="option_check_for_updates">Prüfe nach Updates</string>
     <string name="info_status_idle">Untätig</string>
-    <string name="info_status_calculating">Berechne...</string>
+    <string name="info_status_calculating">Berechne…</string>
     <string name="info_sync_never">Nie</string>
     <string name="info_sync_just_now">Jetzt</string>
     <string name="info_bulk_download_warning">Bist du sicher das du jedes Album bis %1$s herunterladen möchtest?\nDies kann erheblichen Speicher in Anspruch nehmen.</string>
@@ -170,13 +175,11 @@
     <string name="option_bottom_bar_visibility_mode_default">Standard</string>
     <string name="option_bottom_bar_visibility_mode_all_screens">Immer</string>
     <string name="option_navigation_bar_tabs">Navigationsleiste anpassen</string>
-    <string name="option_mini_player_style">Mini Player Stil</string>
+    <string name="option_mini_player_style">Miniplayer-Stil</string>
     <string name="option_mini_player_style_unified">Fest</string>
     <string name="option_mini_player_style_detached">Fliegend</string>
     <string name="option_mini_player_progress_style">Erscheinung des Fortschrittsbalkens</string>
     <string name="option_mini_player_progress_style_hidden">Versteckt</string>
-    <string name="option_mini_player_progress_style_visible">Sichtbar</string>
-    <string name="option_mini_player_progress_style_seekable">Suchbar</string>
     <string name="theme_dynamic">Dynamisch</string>
     <string name="theme_seeded">Getönt</string>
     <string name="theme_ios">Cupertino</string>
@@ -213,18 +216,17 @@
     <string name="action_clear_pending_actions">Ausstehende Synchronisationen stoppen</string>
     <string name="action_clear_downloads">Downloads löschen</string>
     <string name="action_rebuild_database">Datenbank neu aufbauen</string>
-    <string name="action_trigger_sync">Manuelle Syncronisation</string>
+    <string name="action_trigger_sync">Manuelle Synchronisation</string>
     <string name="action_test_exception_handler">Ausnahmehandler testen</string>
     <string name="action_dont_show_again">Nicht mehr anzeigen</string>
-    <string name="subtitle_rebuild_database">Entfernt alle Meta-Daten und erzwingt eine neue Synchronisation</string>
-    <string name="notice_login_suggestion">Meinst du...</string>
+    <string name="subtitle_rebuild_database">Entfernt alle Metadaten und erzwingt eine neue Synchronisation</string>
+    <string name="notice_login_suggestion">Meinst du…</string>
     <string name="notice_queue_duplicate">Dieser Titel befindet sich bereits in der Warteschlange. Möchtest du ihn erneut hinzufügen?</string>
     <string name="info_track_album">Album</string>
     <string name="info_track_year">Jahr</string>
     <string name="info_track_number">Lied Nummer</string>
     <string name="info_track_replay_gain">Lied</string>
     <string name="info_album_replay_gain">Album</string>
-    <string name="info_track_replay_gain_effective">Effektivwert der Lautstärke-Normalisierung</string>
     <string name="info_update">Version %1$s wurde veröffentlicht</string>
     <string name="info_shared_by">Geteilt von %1$s</string>
     <string name="info_share_expires_in">Läuft ab in %1$s</string>
@@ -242,13 +244,13 @@
     <string name="info_download_failed">Fehler beim Download</string>
     <string name="info_click_to_retry">Drücke zum Neustarten</string>
     <string name="info_downloaded">Heruntergeladen</string>
-    <string name="info_syncing">Synchronisiere...</string>
+    <string name="info_syncing">Synchronisiere…</string>
     <string name="info_syncing_saved">Gespeichert.</string>
     <string name="info_syncing_finished">Fertiggestellt.</string>
-    <string name="info_syncing_albums">Synchronisiere Alben...</string>
-    <string name="info_syncing_playlists">Synchronisiere Playlisten...</string>
-    <string name="info_syncing_genres">Synchronisiere Genres...</string>
-    <string name="info_syncing_artists">Synchronisiere Interpreten...</string>
+    <string name="info_syncing_albums">Synchronisiere Alben…</string>
+    <string name="info_syncing_playlists">Synchronisiere Playlisten…</string>
+    <string name="info_syncing_genres">Synchronisiere Genres…</string>
+    <string name="info_syncing_artists">Synchronisiere Interpreten…</string>
     <string name="info_exception_handler">Dies wird die App sofort zum Absturz bringen. Bist du Sicher?</string>
     <string name="title_create_radio">Radio hinzufügen</string>
     <string name="title_radios">Radiosender</string>
@@ -271,17 +273,17 @@
     <string name="option_radio_name">Name</string>
     <string name="option_animation_style">Animations Stil</string>
     <string name="option_animation_style_standard">Standard</string>
-    <string name="info_streaming_quality">Höhere Qualität Auswahl nutz mehr Daten. Transcoding kann Ladezeiten verlängern und Lyrics Desynchronisiert. Falls Fehler auftreten solltest du Lossless auswählen.</string>
+    <string name="info_streaming_quality">Eine höhere Qualitätsauswahl nutzt mehr Daten. Transcoding kann Ladezeiten verlängern und Lyrics desynchronisieren. Falls Fehler auftreten solltest du Lossless auswählen.</string>
     <string name="option_quality_low">Niedrig</string>
     <string name="option_quality_medium">Mittel</string>
     <string name="option_quality_high">Hoch</string>
-    <string name="option_quality_lossless">Lossless (kein transcoding)</string>
+    <string name="option_quality_lossless">Lossless (kein Transcoding)</string>
     <string name="option_offline_mode">Offline Modus</string>
     <string name="option_offline_mode_auto">Automatisch</string>
     <string name="option_offline_mode_forced">Erzwungen</string>
     <string name="option_offline_mode_no_wifi">Kein WLAN</string>
     <string name="info_library_download">Lade alle synchronisieren Lieder herunter</string>
-    <string name="info_status_downloading">Download läuft...</string>
+    <string name="info_status_downloading">Download läuft…</string>
     <string name="option_radio_stream_url">Stream-URL</string>
     <string name="option_radio_homepage_url">Startseiten URL</string>
     <string name="option_animation_style_expressive">Expressiv</string>
@@ -312,7 +314,7 @@
     <string name="action_play_next">Als nächstes spielen</string>
     <string name="action_clear_queue">Wiedergabeliste leeren</string>
     <string name="info_no_radios">Keine Radios</string>
-    <string name="info_syncing_radios">Synchronisiere Radios...</string>
+    <string name="info_syncing_radios">Synchronisiere Radios…</string>
     <string name="title_starred">Favorit</string>
     <string name="option_cover_art_quality">Cover qualität</string>
     <string name="info_no_starred">Keine Favoriten</string>
@@ -330,13 +332,13 @@
     <string name="notice_deleted_download">Download gelöscht.</string>
     <string name="notice_removed_from_playlist">Aus Playliste gelöscht.</string>
     <string name="info_no_search_results">Keine Ergebnisse</string>
-    <string name="info_download_quality">Höhere Qualitätseinstellungen benötigen mehr Speicherplatz und Datenvolumen. Transcodierung kann die Ladezeiten erhöhen. Wähle Lossless, falls Probleme auftreten.</string>
+    <string name="info_download_quality">Höhere Qualitätseinstellungen benötigen mehr Speicherplatz und Datenvolumen. Transkodierung kann die Ladezeiten erhöhen. Wähle Lossless, falls Probleme auftreten.</string>
     <string name="info_repeat_off">Wiederholung aus</string>
     <string name="info_repeat_one">Wiederhole Titel</string>
     <string name="info_repeat_all">Wiederhole alle</string>
     <string name="info_app_icon">Das Ändern des App-Symbols schließt Yabslushal, da dies von Android erforderlich ist. Einige Symbole können auf dem Startbildschirm identisch aussehen, wenn der Launcher die Symbole dynamisch anpasst.</string>
     <string name="title_theme_mode">Themen Modus</string>
-    <string name="title_track_info">Lied Informationen</string>
+    <string name="title_track_info">Liedinformationen</string>
     <string name="subtitle_download_quality">Download Qualität</string>
     <string name="subtitle_dynamic_theming">Album- und Künstleransicht werden dynamisch an das Cover angepasst</string>
     <string name="subtitle_app_icon_designer">Entworfen von: %1$s</string>
@@ -365,7 +367,7 @@
     <string name="title_link_confirmation">Yabslushal verlassen</string>
     <string name="subtitle_configure_lyric_providers">Wähle die Liedtext-Quelle</string>
     <string name="option_auto_fill_queue">Wiedergabeliste automatisch füllen</string>
-    <string name="subtitle_auto_fill_queue">zufälliges Lied hinzufügen falls nur noch eins in der Wiedergabeliste ist</string>
+    <string name="subtitle_auto_fill_queue">Zufälliges Lied hinzufügen, falls nur noch eines in der Wiedergabeliste ist</string>
     <string name="title_codeberg">Codeberg</string>
     <string name="option_list_view_mode">Ansichtsmodus</string>
     <string name="option_list_view_mode_grid">Raster</string>
@@ -435,14 +437,14 @@
     <string name="title_chat">Chat</string>
     <string name="option_account_instance">Instanz-URL</string>
     <string name="action_send_message">Nachricht senden</string>
-    <string name="subtitle_notifications_denied">Yabslushal benötigt Berechtigungen für Download- und Sync-Benachrichtigungen.</string>
-    <string name="subtitle_ignore_ssl_certificates">Nur aktivieren, wenn du weißt, was du tust. Nützlich, wenn du einen Proxy nutzt um Anragen zu untersuchen.</string>
+    <string name="subtitle_notifications_denied">Navic benötigt Berechtigungen für Download- und Sync-Benachrichtigungen.</string>
+    <string name="subtitle_ignore_ssl_certificates">Nur aktivieren, wenn du weißt, was du tust. Nützlich, wenn du einen Proxy nutzt um Anfragen zu untersuchen.</string>
     <string name="option_preamp_tip">Wenn eine der Vorverstärker-Optionen auf einen sehr hohen Wert eingestellt wird, kann dies zu Audioverzerrungen führen.</string>
     <string name="option_dynamic_replaygain_tip">Wenn ReplayGain auf „Dynamisch“ eingestellt ist, wird die Albumverstärkung verwendet, falls ein Album abgespielt wird. Andernfalls wird die Titelverstärkung verwendet.</string>
     <string name="subtitle_custom_headers">Weitere Informationen, die der Anfrage hinzugefügt werden sollen</string>
     <string name="option_connection_options">Verbindungsoptionen</string>
     <string name="option_proxy_url">Proxy URL</string>
-    <string name="option_ignore_ssl_certificates">SSL Zertifikate ignorieren</string>
+    <string name="option_ignore_ssl_certificates">SSL-Zertifikate ignorieren</string>
     <string name="action_edit">Bearbeiten</string>
     <string name="action_reset_dont_show_agains">„Nicht mehr anzeigen“-Dialoge zurücksetzen</string>
     <string name="info_proxy_url_placeholder">z.B. http://127.0.0.1:8080</string>
@@ -480,7 +482,7 @@
     <string name="option_download_storage_internal">Interner Speicher</string>
     <string name="option_download_storage_external">SD-Karte</string>
     <string name="option_confirm_download_deletion">Löschen von Download bestätigen</string>
-    <string name="subtitle_connection_options">Server URLs, Proxy, &amp; benutzerdefinierte Header</string>
+    <string name="subtitle_connection_options">Server URLs, Proxy &amp; Benutzerdefinierte Header</string>
     <string name="option_max_bitrate">Maximale Bitrate (kbps)</string>
     <string name="option_stream_format">Stream-Format</string>
     <string name="option_download_format">Download-Format</string>
@@ -491,7 +493,7 @@
     <string name="title_cover_art_providers">Cover Anbieter</string>
     <string name="subtitle_cover_art_providers">Lade Cover hoch, damit Discord es anzeigen kann</string>
     <string name="subtitle_cover_art_key_required">API-Schlüssel benötigt</string>
-    <string name="info_status_moving_downloads">Verschiebe Downloads...</string>
+    <string name="info_status_moving_downloads">Verschiebe Downloads…</string>
     <string name="info_move_downloads">Deine Downloads werden an den neuen Ort verschoben. Fortsetzen?</string>
     <string name="action_move_downloads">Downloads verschieben</string>
     <string name="action_keep_downloads">An Ort und Stelle lassen</string>
@@ -502,7 +504,7 @@
     <string name="info_delete_download_single">Möchtest du den Download für %1$s wirklich löschen?</string>
     <string name="info_delete_download_collection">Möchtest du die für %1$s heruntergeladenen Songs wirklich löschen?</string>
     <string name="info_delete_download_library">Möchtest du wirklich alle heruntergeladenen Songs von deinem Gerät löschen?</string>
-    <string name="info_transcoding_unsupported">Dein Server unterstützt keine Transkodierung, weshalb diese Optionen nicht verfügbar sind.</string>
+    <string name="info_transcode_streaming_unsupported">Dein Server unterstützt keine Transkodierung, weshalb diese Optionen nicht verfügbar sind.</string>
     <string name="info_incorrect_instance_url_format">Instanz-URL darf nicht leer sein</string>
     <string name="option_alternate_addresses">Alternative Adressen</string>
     <string name="subtitle_alternative_addresses">Rückfall-Adressen um den Musikserver zu erreichen</string>
@@ -512,13 +514,15 @@
     <string name="title_commit_message">Commit Nachricht</string>
     <string name="title_branch_name">Branch-Name</string>
     <string name="title_commit_author">Commit-Autor</string>
-    <string name="option_float_output">Floatingpoint Ausgabeprezision</string>
+    <string name="option_float_output">Floatingpoint-Ausgabepräzision</string>
     <string name="subtitle_float_output">Experimentell. Benötigt einen App Neustart. Ändern der Wiedergabegeschwindigkeit wird nach Einschalten dieser Option nicht mehr verfügbar sein</string>
-    <string name="title_storage_management">Speicherverwaltung</string>
     <string name="media_session_channel_name">Wiedergabe</string>
     <string name="info_incorrect_credentials">Falsche Anmeldedaten. Bitte prüfe deine Eingabe und versuche es erneut.</string>
     <string name="title_integrations">Integrationen</string>
     <string name="action_edit_api_key">API-Schlüssel %1$s bearbeiten</string>
-    <string name="option_streaming_cache">Streaming cache</string>
     <string name="title_commit_hash">Commit-Hash</string>
+    <string name="title_matrix_space">Matrix-Space</string>
+    <string name="option_mini_player_progress_style_line">Linie</string>
+    <string name="option_mini_player_progress_style_overlay">Oberfläche</string>
+    <string name="notice_app_icon_changed">App Symbol geändert, schließe die App!</string>
 </resources>

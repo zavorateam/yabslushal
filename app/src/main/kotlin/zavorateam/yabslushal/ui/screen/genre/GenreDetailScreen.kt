@@ -26,18 +26,18 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.DomainSongListType
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
 import zavorateam.yabslushal.ui.component.layout.RootBottomBar
@@ -52,7 +52,7 @@ fun GenreDetailScreen(
 	genreName: String
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val downloadManager = koinInject<DownloadManager>()
 
 	val songsViewModel = koinViewModel<SongListViewModel>(
@@ -156,7 +156,7 @@ fun GenreDetailScreen(
 				},
 				onStarSelectedAlbum = { albumsViewModel.starAlbum(it) },
 				onPlayAlbumNext = { albumsState.data?.selected.let { player.playNext(it as DomainSongCollection) } },
-				onAddAlbumToQueue = { albumsState.data?.selected.let { player.addToQueue(it as DomainSongCollection) } },
+				onAddAlbumToQueue = { albumsState.data?.selected.let { player.appendQueue(it as DomainSongCollection) } },
 				onRateSelectedAlbum = { albumsViewModel.setRating(it) },
 			)
 		}
@@ -175,7 +175,7 @@ fun GenreDetailScreen(
 		}
 	)
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = { shareId = null }
 	)

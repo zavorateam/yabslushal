@@ -11,13 +11,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
+import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.ui.core.UiState
 import zavorateam.yabslushal.ui.viewmodel.AsyncViewModel
-import dev.zt64.subsonic.api.model.Playlist as ApiPlaylist
 
 data class PlaylistUpdateViewState(
-	val playlists: List<ApiPlaylist> = listOf(),
-	val selectedPlaylists: Set<ApiPlaylist> = setOf()
+	val playlists: List<DomainPlaylist> = listOf(),
+	val selectedPlaylists: Set<DomainPlaylist> = setOf()
 )
 
 class PlaylistUpdateDialogViewModel(
@@ -40,7 +40,7 @@ class PlaylistUpdateDialogViewModel(
 		)
 	}
 
-	fun togglePlaylistSelection(playlist: ApiPlaylist) = updateData {
+	fun togglePlaylistSelection(playlist: DomainPlaylist) = updateData {
 		it.copy(
 			playlists = it.playlists,
 			selectedPlaylists = if (playlist in it.selectedPlaylists) {
@@ -64,7 +64,7 @@ class PlaylistUpdateDialogViewModel(
 			if (selected.size == 1) {
 				snackBarManager.notify(
 					R.string.notice_added_to_playlist,
-					selected.first().name
+					selected.first().name.orEmpty()
 				)
 			} else if (selected.size > 1) {
 				snackBarManager.notify(R.string.notice_added_to_multiple_playlists)

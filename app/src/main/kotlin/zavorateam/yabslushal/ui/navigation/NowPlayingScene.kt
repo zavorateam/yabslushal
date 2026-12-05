@@ -36,9 +36,9 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalSheetState
 import zavorateam.yabslushal.ui.component.sheet.ModalBottomSheet
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.ui.util.rememberColorSchemeForCurrentSong
 import zavorateam.yabslushal.ui.util.rememberScreenCornerRadius
 
@@ -81,7 +81,7 @@ class NowPlayingScene<T : Any>(
 			}
 		}
 
-		YabslushalTheme(rememberColorSchemeForCurrentSong()) {
+		NavicTheme(rememberColorSchemeForCurrentSong()) {
 			ModalBottomSheet(
 				containerColor = if (isTransparent) {
 					Color.Transparent

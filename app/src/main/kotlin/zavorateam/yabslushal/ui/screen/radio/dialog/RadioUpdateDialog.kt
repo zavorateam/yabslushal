@@ -32,8 +32,8 @@ import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.component.dialog.FormDialog
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Radio
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Radio
 import zavorateam.yabslushal.ui.screen.radio.viewmodel.RadioUpdateDialogViewModel
 
 @Composable

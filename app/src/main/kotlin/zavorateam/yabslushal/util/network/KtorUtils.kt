@@ -17,7 +17,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import okhttp3.Dns
 import okhttp3.OkHttpClient
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import java.net.Socket
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -42,9 +42,7 @@ fun buildKtorEngine(
 	okHttpClient: OkHttpClient
 ): HttpClientEngine {
 	return OkHttp.create {
-		config {
-			preconfigured = okHttpClient
-		}
+		preconfigured = okHttpClient
 	}
 }
 
@@ -61,6 +59,8 @@ fun buildOkHttpConfig(
 	customHeaders: Map<String, String>? = null
 ): OkHttpClient.Builder {
 	return OkHttpClient.Builder().apply {
+		tlsOverrideManager?.let { connectionPool(it.connectionPool) }
+
 		proxyUrl?.let {
 			proxy(extractProxyConfigFromUrl(it))
 		}
@@ -74,6 +74,11 @@ fun buildOkHttpConfig(
 			}
 			sslSocketFactory(sslContext.socketFactory, trustManager)
 			// Do not set hostnameVerifier: hostname validation remains enabled.
+			eventListenerFactory { manager.connectionEventListener() }
+			addInterceptor { chain ->
+				manager.checkConnectionState(chain.call())
+				chain.proceed(chain.request())
+			}
 		}
 
 		dnsResolver?.let {
@@ -184,19 +189,22 @@ fun createOkHttpClient(
 	dnsResolver: Dns? = null,
 	customHeaders: Map<String, String>? = null
 ): OkHttpClient {
-	return buildOkHttpConfig(
+	val client = buildOkHttpConfig(
 		proxyUrl = proxyUrl,
 		tlsOverrideManager = tlsOverrideManager,
 		dnsResolver = dnsResolver,
 		customHeaders = customHeaders
 	).build()
+	tlsOverrideManager?.registerDispatcher(client.dispatcher)
+	return client
 }
 
 fun createHttpClient(
 	customHeaders: Map<String, String>? = null,
 	proxyUrl: String? = null,
 	dnsResolver: Dns? = null,
-	tlsOverrideManager: TlsOverrideManager? = null
+	tlsOverrideManager: TlsOverrideManager? = null,
+	configure: HttpClientConfig<*>.() -> Unit = {}
 ): HttpClient {
 	val engine = buildKtorEngine(
 		createOkHttpClient(
@@ -211,6 +219,7 @@ fun createHttpClient(
 				customHeaders.forEach { (key, value) -> header(key, value) }
 			}
 		}
+			configure()
 	}
 
 	return HttpClient(engine, block)
@@ -237,12 +246,14 @@ fun extractProxyConfigFromUrl(url: String): ProxyConfig? {
 fun createHttpClientWithPreferences(
 	preferenceManager: PreferenceManager,
 	dnsResolver: YabslushalDnsResolver,
-	tlsOverrideManager: TlsOverrideManager
+	tlsOverrideManager: TlsOverrideManager,
+	configure: HttpClientConfig<*>.() -> Unit = {}
 ): HttpClient {
 	return createHttpClient(
 		customHeaders = preferenceManager.customHeadersMap(),
 		proxyUrl = preferenceManager.proxyUrl,
 		dnsResolver = dnsResolver,
-		tlsOverrideManager = tlsOverrideManager
+		tlsOverrideManager = tlsOverrideManager,
+		configure = configure
 	)
 }

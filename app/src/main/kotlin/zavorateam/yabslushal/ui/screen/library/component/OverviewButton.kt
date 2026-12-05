@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.NavKey
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.ui.navigation.Screen
-import zavorateam.yabslushal.ui.theme.defaultFont
 
 /**
  * Quick action tile of the library header.

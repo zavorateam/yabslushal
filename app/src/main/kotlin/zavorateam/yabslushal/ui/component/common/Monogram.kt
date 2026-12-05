@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun Monogram(

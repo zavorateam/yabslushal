@@ -65,9 +65,9 @@ import zavorateam.yabslushal.ui.component.layout.ArtCarouselItem
 import zavorateam.yabslushal.ui.component.layout.ArtGridPlaceholder
 import zavorateam.yabslushal.ui.component.sheet.ArtistSheet
 import zavorateam.yabslushal.ui.component.sheet.CollectionSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Play
-import zavorateam.yabslushal.ui.icons.outlined.Shuffle
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Play
+import zavorateam.yabslushal.icons.outlined.Shuffle
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.playlist.dialog.PlaylistUpdateDialog
 
@@ -311,7 +311,7 @@ fun StarredScreenContent(
 						contentDescription = null,
 						onSelect = { onSelectAlbum(album) },
 						onClick = dropUnlessResumed {
-							backStack.add(Screen.CollectionDetail(album.id, "artist"))
+							backStack.add(Screen.CollectionDetail(album.id))
 						})
 					if (selectedAlbum == album) {
 						CollectionSheet(

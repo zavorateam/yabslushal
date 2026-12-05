@@ -33,11 +33,11 @@ import zavorateam.yabslushal.database.entity.SyncActionType
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SyncManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Delete
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Delete
 
 sealed interface DeletionTarget {
 	data class Playlist(val id: String) : DeletionTarget
@@ -72,12 +72,12 @@ class DeletionViewModel(
 					}
 
 					is DeletionTarget.Share -> {
-						sessionManager.api.deleteShare(target.id)
+						sessionManager.shares?.deleteShare(target.id)
 						R.string.notice_deleted_share
 					}
 
 					is DeletionTarget.Radio -> {
-						sessionManager.api.deleteInternetRadioStation(target.id)
+						sessionManager.radio?.deleteRadioStation(target.id)
 						R.string.notice_deleted_radio
 					}
 				}

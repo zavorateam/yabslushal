@@ -29,7 +29,7 @@ import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainArtistListType
@@ -38,10 +38,10 @@ import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.DomainSongListType
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
@@ -103,7 +103,7 @@ fun StarredScreen() {
 
 	var shareId by rememberSaveable { mutableStateOf<String?>(null) }
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 
 	var songToQueue by remember { mutableStateOf<DomainSong?>(null) }
 	val downloadDeletionHandler = rememberDownloadDeletionHandler()
@@ -201,7 +201,7 @@ fun StarredScreen() {
 				},
 				onStarSelectedAlbum = { albumsViewModel.starAlbum(it) },
 				onPlayAlbumNext = { if (selectedAlbum != null) player.playNext(selectedAlbum as DomainSongCollection) },
-				onAddAlbumToQueue = { if (selectedAlbum != null) player.addToQueue(selectedAlbum as DomainSongCollection) },
+				onAddAlbumToQueue = { if (selectedAlbum != null) player.appendQueue(selectedAlbum as DomainSongCollection) },
 				onRateSelectedAlbum = { albumsViewModel.setRating(it) },
 
 				artists = artistsLazyItems,
@@ -226,7 +226,7 @@ fun StarredScreen() {
 		}
 	}
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = { shareId = null }
 	)

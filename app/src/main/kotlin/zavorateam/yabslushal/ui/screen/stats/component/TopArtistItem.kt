@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.designsystem.theme.defaultFont
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.screen.stats.viewmodel.ArtistStats
-import zavorateam.yabslushal.ui.theme.defaultFont
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 import zavorateam.yabslushal.util.toSummaryString
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TopArtistItem(
 	stats: ArtistStats,

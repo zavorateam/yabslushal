@@ -14,7 +14,7 @@ import zavorateam.yabslushal.domain.model.DomainAlbumListType
 import zavorateam.yabslushal.domain.model.DomainArtistListType
 import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.DomainSongListType
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.dialog.DeletionViewModel
 import zavorateam.yabslushal.ui.component.sheet.ChangelogViewModel
 import zavorateam.yabslushal.ui.screen.album.viewmodel.AlbumListViewModel
@@ -23,6 +23,8 @@ import zavorateam.yabslushal.ui.screen.artist.viewmodel.ArtistListViewModel
 import zavorateam.yabslushal.ui.screen.chat.viewmodel.ChatViewModel
 import zavorateam.yabslushal.ui.screen.collection.viewmodel.CollectionDetailViewModel
 import zavorateam.yabslushal.ui.screen.genre.viewmodel.GenreListViewModel
+import zavorateam.yabslushal.ui.screen.library.viewmodel.MixItUpViewModel
+import zavorateam.yabslushal.ui.screen.login.viewmodel.LoginViewModel
 import zavorateam.yabslushal.ui.screen.lyrics.viewmodel.LyricsScreenViewModel
 import zavorateam.yabslushal.ui.screen.nowPlaying.viewmodel.NowPlayingViewModel
 import zavorateam.yabslushal.ui.screen.playlist.viewmodel.PlaylistCreateDialogViewModel
@@ -34,9 +36,8 @@ import zavorateam.yabslushal.ui.screen.radio.viewmodel.RadioListViewModel
 import zavorateam.yabslushal.ui.screen.radio.viewmodel.RadioUpdateDialogViewModel
 import zavorateam.yabslushal.ui.screen.search.viewmodel.SearchViewModel
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.CoverArtProvidersViewModel
-import zavorateam.yabslushal.ui.screen.library.viewmodel.MixItUpViewModel
-import zavorateam.yabslushal.ui.screen.settings.viewmodel.LibraryLayoutViewModel
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.LyricsPriorityViewModel
+import zavorateam.yabslushal.ui.screen.settings.viewmodel.LibraryLayoutViewModel
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.NavtabsViewModel
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.SettingsDataStorageViewModel
 import zavorateam.yabslushal.ui.screen.share.viewmodel.ShareDialogViewModel
@@ -48,8 +49,8 @@ import zavorateam.yabslushal.ui.viewmodel.RootViewModel
 import zavorateam.yabslushal.util.network.YabslushalDnsResolver
 
 val viewModelModule = module {
-	single<MediaPlayer> {
-		MediaPlayer(
+	single<PlayerRepository> {
+		PlayerRepository(
 			application = androidApplication(),
 			stateRepository = get(),
 			songRepository = get(),
@@ -149,6 +150,8 @@ val viewModelModule = module {
 		PlaylistCreateDialogViewModel(
 			songIds = songIds,
 			playlistDao = get(),
+			songDao = get(),
+			syncManager = get(),
 			sessionManager = get(),
 			snackBarManager = get()
 		)
@@ -181,4 +184,5 @@ val viewModelModule = module {
 	viewModelOf(::RootViewModel)
 	viewModelOf(::StatisticsViewModel)
 	viewModelOf(::ChatViewModel)
+	viewModelOf(::LoginViewModel)
 }

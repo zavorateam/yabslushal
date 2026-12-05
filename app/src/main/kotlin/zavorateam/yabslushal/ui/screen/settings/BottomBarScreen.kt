@@ -28,11 +28,11 @@ import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.BottomBarCollapseMode
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.domain.model.settings.MiniPlayerProgressStyle
 import zavorateam.yabslushal.domain.model.settings.MiniPlayerStyle
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.NestedTopBarDefaults
@@ -42,6 +42,7 @@ import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsNavItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
 import zavorateam.yabslushal.ui.screen.settings.dialog.NavtabsDialog
+import zavorateam.yabslushal.ui.util.label
 
 @Composable
 fun BottomBarScreen() {
@@ -79,7 +80,7 @@ fun BottomBarScreen() {
 						selectedChoice = preferenceManager.bottomBarCollapseMode,
 						onChoiceSelected = { preferenceManager.bottomBarCollapseMode = it },
 						content = { Text(stringResource(R.string.option_bottom_bar_collapse_mode)) },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count)
 					)
 
@@ -89,7 +90,7 @@ fun BottomBarScreen() {
 							selectedChoice = preferenceManager.bottomBarVisibilityMode,
 							onChoiceSelected = { preferenceManager.bottomBarVisibilityMode = it },
 							content = { Text(stringResource(R.string.option_bottom_bar_visibility_mode)) },
-							label = { stringResource(it.displayName) },
+							label = { it.label() },
 							shapes = SegmentedListItemDefaults.segmentedShapes(
 								index = 1,
 								count = count
@@ -101,8 +102,7 @@ fun BottomBarScreen() {
 				SettingsGroup(title = { Text(stringResource(R.string.title_navigation_bar)) }) {
 					SettingsNavItem(
 						onClick = { tabsDialogOpen = true },
-						content = { Text(stringResource(R.string.option_navigation_bar_tabs)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+						content = { Text(stringResource(R.string.option_navigation_bar_tabs)) }
 					)
 				}
 
@@ -112,7 +112,7 @@ fun BottomBarScreen() {
 						selectedChoice = preferenceManager.miniPlayerStyle,
 						onChoiceSelected = { preferenceManager.miniPlayerStyle = it },
 						content = { Text(stringResource(R.string.option_mini_player_style)) },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 5)
 					)
 					SettingsChoiceItem(
@@ -120,7 +120,7 @@ fun BottomBarScreen() {
 						selectedChoice = preferenceManager.miniPlayerProgressStyle,
 						onChoiceSelected = { preferenceManager.miniPlayerProgressStyle = it },
 						content = { Text(stringResource(R.string.option_mini_player_progress_style)) },
-						label = { stringResource(it.displayName) },
+						label = { it.label() },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 5)
 					)
 					SettingsToggleItem(
@@ -135,9 +135,7 @@ fun BottomBarScreen() {
 							{ Text(stringResource(R.string.subtitle_swipe_to_dismiss)) }
 						} else null,
 						enabled = preferenceManager.hideIfIdle,
-						checked = if (preferenceManager.hideIfIdle)
-							preferenceManager.miniPlayerSwipeToDismiss
-						else false,
+						checked = preferenceManager.hideIfIdle && preferenceManager.miniPlayerSwipeToDismiss,
 						onCheckedChange = { preferenceManager.miniPlayerSwipeToDismiss = it },
 						shapes = SegmentedListItemDefaults.segmentedShapes(index = 3, count = 5)
 					)

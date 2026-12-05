@@ -23,7 +23,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
@@ -76,7 +76,7 @@ fun AlbumListScreenListItem(
 			},
 			onClick = dropUnlessResumed {
 				scope.launch {
-					backStack.add(Screen.CollectionDetail(album.id, ""))
+					backStack.add(Screen.CollectionDetail(album.id))
 				}
 			},
 			onLongClick = onSelect

@@ -40,10 +40,12 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.info_no_radios
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.BottomBarCollapseMode
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Add
+import zavorateam.yabslushal.playback.PlayerRepository
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.dialog.DeletionDialog
 import zavorateam.yabslushal.ui.component.dialog.DeletionTarget
@@ -55,8 +57,6 @@ import zavorateam.yabslushal.ui.component.layout.RootTopBar
 import zavorateam.yabslushal.ui.component.sheet.RadioSheet
 import zavorateam.yabslushal.ui.component.snackbar.ErrorSnackBar
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Add
 import zavorateam.yabslushal.ui.navigation.PersistentViewModelStoreOwner
 import zavorateam.yabslushal.ui.screen.radio.component.RadioListScreenCard
 import zavorateam.yabslushal.ui.screen.radio.component.RadioListScreenCardPlaceholder
@@ -78,7 +78,7 @@ fun RadioListScreen(
 			koinInject<PersistentViewModelStoreOwner>()
 		}
 	)
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
 	val lazyPagingItems = state.data?.items?.collectAsLazyPagingItems()
 

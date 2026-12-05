@@ -37,26 +37,28 @@ import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadStatus
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainArtist
 import zavorateam.yabslushal.domain.model.settings.DownloadDeletionType
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Heart
+import zavorateam.yabslushal.icons.outlined.Heart
+import zavorateam.yabslushal.icons.brand.LastFM
+import zavorateam.yabslushal.icons.brand.MusicBrainz
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
+import zavorateam.yabslushal.icons.outlined.Queue
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
+import zavorateam.yabslushal.icons.outlined.Star
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.LinkConfirmationDialog
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.brand.LastFM
-import zavorateam.yabslushal.ui.icons.brand.MusicBrainz
-import zavorateam.yabslushal.ui.icons.filled.Heart
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
-import zavorateam.yabslushal.ui.icons.outlined.Queue
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
-import zavorateam.yabslushal.ui.icons.outlined.Heart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,25 +120,27 @@ fun ArtistSheet(
 
 		HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
 
+		val lastFmUrl = artist.lastFmUrl
+		val musicBrainzId = artist.musicBrainzId
 		Column(Modifier.verticalScroll(rememberScrollState())) {
-			if (artist.lastFmUrl != null) {
+			if (lastFmUrl != null) {
 				ListItem(
 					content = { Text(stringResource(R.string.action_view_on_lastfm)) },
 					leadingContent = { Icon(Icons.Brand.LastFM, null) },
 					onClick = {
-						linkToOpen = artist.lastFmUrl
+						linkToOpen = lastFmUrl
 					},
 					colors = colors,
 					contentPadding = contentPadding
 				)
 			}
 
-			if (artist.musicBrainzId != null) {
+			if (musicBrainzId != null) {
 				ListItem(
 					content = { Text(stringResource(R.string.action_view_on_musicbrainz)) },
 					leadingContent = { Icon(Icons.Brand.MusicBrainz, null) },
 					onClick = {
-						linkToOpen = "https://musicbrainz.org/artist/${artist.musicBrainzId}"
+						linkToOpen = "https://musicbrainz.org/artist/$musicBrainzId"
 					},
 					colors = colors,
 					contentPadding = contentPadding

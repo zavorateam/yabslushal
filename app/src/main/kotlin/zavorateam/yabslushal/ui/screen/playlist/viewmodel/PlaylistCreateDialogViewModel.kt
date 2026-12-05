@@ -9,19 +9,30 @@ package zavorateam.yabslushal.ui.screen.playlist.viewmodel
 import androidx.compose.foundation.text.input.TextFieldState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.serialization.json.Json
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.dao.PlaylistDao
+import zavorateam.yabslushal.database.dao.SongDao
+import zavorateam.yabslushal.database.entity.CreatePlaylistContent
+import zavorateam.yabslushal.database.entity.PlaylistEntity
+import zavorateam.yabslushal.database.entity.PlaylistSongCrossRef
+import zavorateam.yabslushal.database.entity.SyncActionType
 import zavorateam.yabslushal.database.mapper.toDomainModel
-import zavorateam.yabslushal.database.mapper.toEntity
 import zavorateam.yabslushal.domain.manager.session.SessionManager
+import zavorateam.yabslushal.domain.manager.session.SyncManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.ui.core.UiState
 import zavorateam.yabslushal.ui.viewmodel.AsyncViewModel
+import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Duration
 
 class PlaylistCreateDialogViewModel(
 	private val songIds: List<String>,
 	private val playlistDao: PlaylistDao,
+	private val songDao: SongDao,
+	private val syncManager: SyncManager,
 	private val sessionManager: SessionManager,
 	private val snackBarManager: SnackBarManager
 ) : AsyncViewModel<Nothing?>(UiState.Success(null)) {
@@ -33,18 +44,48 @@ class PlaylistCreateDialogViewModel(
 	fun create() {
 		launch {
 			setLoading()
-			val playlist = sessionManager.api.createPlaylist(
-				name = name.text.toString(),
-				songIds = songIds
+			val playlistName = name.text.toString().trim()
+			val localId = "local_${UUID.randomUUID()}"
+			val now = Clock.System.now()
+
+			val songs = songDao.getSongsByIds(songIds)
+			val totalDuration = songs.map { it.duration }.fold(Duration.ZERO) { acc, dur -> acc + dur }
+
+			val entity = PlaylistEntity(
+				playlistId = localId,
+				name = playlistName,
+				comment = null,
+				owner = sessionManager.username,
+				coverArtId = songs.firstOrNull()?.coverArtId,
+				songCount = songIds.size,
+				duration = totalDuration,
+				public = false,
+				readOnly = false,
+				createdAt = now,
+				modifiedAt = now,
+				validUntil = null,
+				allowedUsers = emptyList()
 			)
-			playlistDao.insertPlaylist(playlist.toEntity())
-			snackBarManager.notify(R.string.notice_created_playlist, playlist.name)
+
+			playlistDao.insertPlaylist(entity)
+			val crossRefs = songIds.mapIndexed { index, songId ->
+				PlaylistSongCrossRef(playlistId = localId, songId = songId, position = index)
+			}
+			playlistDao.insertPlaylistSongCrossRefs(crossRefs)
+
+			val content = Json.encodeToString(CreatePlaylistContent(name = playlistName, songIds = songIds))
+			syncManager.enqueueAction(
+				actionType = SyncActionType.CREATE_PLAYLIST,
+				itemId = localId,
+				content = content
+			)
+
+			snackBarManager.notify(R.string.notice_created_playlist, playlistName)
 			setSuccess(null)
-			_events.send(
-				Event.Dismiss(
-					playlistDao.getPlaylistById(playlist.id)!!.toDomainModel()
-				)
-			)
+
+			val createdPlaylist = playlistDao.getPlaylistById(localId)?.toDomainModel()
+				?: entity.toDomainModel()
+			_events.send(Event.Dismiss(createdPlaylist))
 		}
 	}
 

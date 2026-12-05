@@ -37,12 +37,12 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainArtist
 import zavorateam.yabslushal.domain.model.DomainArtistListType
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.layout.ArtGridItem
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
@@ -86,7 +86,7 @@ fun ArtistListScreen(
 	val letterCounts by viewModel.letterCounts.collectAsStateWithLifecycle()
 	val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 
 	val actions: @Composable RowScope.() -> Unit = {
 		ArtistListScreenSortButton(
@@ -174,7 +174,6 @@ fun ArtistListScreen(
 @Composable
 fun ArtistListScreenGridItem(
 	modifier: Modifier = Modifier,
-	tab: String,
 	artist: DomainArtist,
 	selected: Boolean,
 	selectedArtistAlbums: List<DomainAlbum>?,
@@ -201,9 +200,7 @@ fun ArtistListScreenGridItem(
 				R.plurals.count_albums,
 				artist.albumCount,
 				artist.albumCount
-			),
-			id = artist.id,
-			tab = tab
+			)
 		)
 		if (selected) {
 			ArtistSheet(

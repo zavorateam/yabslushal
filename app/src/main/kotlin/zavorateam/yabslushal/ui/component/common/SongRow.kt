@@ -6,11 +6,9 @@
 
 package zavorateam.yabslushal.ui.component.common
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,19 +38,20 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadEntity
 import zavorateam.yabslushal.database.entity.DownloadStatus
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainExplicitStatus
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.settings.ExplicitContentPlayback
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
 import zavorateam.yabslushal.ui.component.sheet.SongSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Heart
-import zavorateam.yabslushal.ui.icons.outlined.Check
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.Lock
-import zavorateam.yabslushal.ui.icons.outlined.Offline
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.filled.Heart
+import zavorateam.yabslushal.icons.outlined.Check
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.Lock
+import zavorateam.yabslushal.icons.outlined.Offline
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.playlist.dialog.PlaylistUpdateDialog
 import zavorateam.yabslushal.ui.util.InlineExplicitIcon
@@ -81,10 +80,9 @@ fun SongRow(
 	onSetRating: (Int) -> Unit
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
-	val player = koinInject<MediaPlayer>()
-	val playbackIndicator by remember(player, song.id) {
-		player.playbackIndicator(song.id)
-	}.collectAsStateWithLifecycle(initialValue = false to false)
+	val player = koinInject<PlayerRepository>()
+	val playbackIndicator by player.playbackIndicator(song.id)
+		.collectAsStateWithLifecycle(initialValue = false to false)
 
 	val backStack = LocalNavStack.current
 	var playlistDialogShown by rememberSaveable { mutableStateOf(false) }
@@ -100,12 +98,10 @@ fun SongRow(
 	ListItem(
 		modifier = modifier
 			.width(400.dp)
-			.alpha(if (isExplicit) .5f else 1f)
-			.combinedClickable(
-				onClick = onClick,
-				onLongClick = onLongClick,
-				enabled = !isExplicit
-			),
+			.alpha(if (isExplicit) .5f else 1f),
+		onClick = onClick,
+		onLongClick = onLongClick,
+		enabled = !isExplicit,
 		verticalAlignment = Alignment.CenterVertically,
 		content = {
 			Text(
@@ -125,12 +121,12 @@ fun SongRow(
 				MarqueeText(
 					buildSongInfoString(
 						song = song,
-						onClickArtist = { backStack.add(Screen.ArtistDetail(it)) },
 						showPlayCount = true
 					)
 				)
-				if (song.userRating != null && song.userRating != 0) {
-					SmallRatingRow(rating = song.userRating)
+				val userRating = song.userRating
+				if (userRating != null && userRating != 0) {
+					SmallRatingRow(rating = userRating)
 				}
 			}
 		},
@@ -142,7 +138,7 @@ fun SongRow(
 			)
 		},
 		trailingContent = {
-			Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(83.dp)) {
+			Row(verticalAlignment = Alignment.CenterVertically) {
 				if (starredState) {
 					Icon(
 						Icons.Filled.Heart,
@@ -243,8 +239,7 @@ fun SongRow(
 			onViewAlbum = dropUnlessResumed {
 				backStack.add(
 					Screen.CollectionDetail(
-						collectionId = song.albumId as String,
-						tab = "library"
+						collectionId = song.albumId as String
 					)
 				)
 			},

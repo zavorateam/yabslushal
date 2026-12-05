@@ -33,8 +33,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.ui.theme.defaultFont
 
 @Composable
 fun SheetToolbar(

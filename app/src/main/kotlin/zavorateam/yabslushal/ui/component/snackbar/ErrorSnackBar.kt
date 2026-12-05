@@ -23,7 +23,6 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalSnackBarState
 import zavorateam.yabslushal.ui.component.common.ErrorCodeBlock
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
-import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.component.dialog.FormDialog
 import zavorateam.yabslushal.util.Logger
 
@@ -65,8 +64,7 @@ fun ErrorSnackBar(
 				onClick = {
 					visible = false
 					onClearError()
-				},
-				shapes = SegmentedListButtonDefaults.shapes(index = 0, count = 1)
+				}
 			) {
 				Text(stringResource(R.string.action_ok))
 			}

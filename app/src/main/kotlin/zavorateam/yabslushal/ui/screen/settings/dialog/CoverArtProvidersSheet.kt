@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,13 +41,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.CoverArtHost
 import zavorateam.yabslushal.domain.model.settings.CoverArtProvider
+import zavorateam.yabslushal.ui.component.dialog.AlertDialog
 import zavorateam.yabslushal.ui.component.sheet.ModalBottomSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.DragHandle
-import zavorateam.yabslushal.ui.icons.outlined.Edit
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.DragHandle
+import zavorateam.yabslushal.icons.outlined.Edit
 import zavorateam.yabslushal.ui.screen.settings.viewmodel.CoverArtProvidersViewModel
 import zavorateam.yabslushal.ui.util.DraggableListState
 import zavorateam.yabslushal.ui.util.dragHandle

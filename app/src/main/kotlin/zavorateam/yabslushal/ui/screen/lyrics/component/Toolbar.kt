@@ -23,11 +23,11 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.collections.immutable.ImmutableList
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.ArrowBack
-import zavorateam.yabslushal.ui.icons.outlined.Check
-import zavorateam.yabslushal.ui.icons.outlined.KeyboardArrowDown
-import zavorateam.yabslushal.ui.icons.outlined.Share
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.ArrowBack
+import zavorateam.yabslushal.icons.outlined.Check
+import zavorateam.yabslushal.icons.outlined.KeyboardArrowDown
+import zavorateam.yabslushal.icons.outlined.Share
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.toolbar.SheetToolbar
 
@@ -58,7 +58,8 @@ fun LyricsScreenToolbar(
 						else Icons.Outlined.ArrowBack,
 						contentDescription = stringResource(R.string.action_navigate_back)
 					)
-				}
+				},
+				shadowElevation = 4.dp
 			)
 			NavigationBackHandler(
 				state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -75,7 +76,8 @@ fun LyricsScreenToolbar(
 					} else {
 						toggleIsSelecting()
 					}
-				}
+				},
+				shadowElevation = 4.dp
 			) {
 				Icon(
 					imageVector = if (!isSelecting)

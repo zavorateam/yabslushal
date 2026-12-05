@@ -51,17 +51,20 @@ import zavorateam.yabslushal.R
 import zavorateam.yabslushal.R.string.info_no_songs
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongListType
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Play
+import zavorateam.yabslushal.icons.outlined.Shuffle
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 import zavorateam.yabslushal.ui.component.layout.ArtGridPlaceholder
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
@@ -69,9 +72,6 @@ import zavorateam.yabslushal.ui.component.layout.PullToRefreshBox
 import zavorateam.yabslushal.ui.component.layout.RootBottomBar
 import zavorateam.yabslushal.ui.component.layout.RootTopBar
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Play
-import zavorateam.yabslushal.ui.icons.outlined.Shuffle
 import zavorateam.yabslushal.ui.navigation.PersistentViewModelStoreOwner
 import zavorateam.yabslushal.ui.screen.song.component.SongListScreenItem
 import zavorateam.yabslushal.ui.screen.song.component.SongListScreenSortButton
@@ -96,7 +96,7 @@ fun SongListScreen(
 		}
 	)
 	val preferenceManager = koinInject<PreferenceManager>()
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
 	val lazyPagingItems = state.data?.items?.collectAsLazyPagingItems()
 	val downloadManager = koinInject<DownloadManager>()
@@ -312,7 +312,7 @@ fun SongListScreen(
 		}
 	}
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = { shareId = null }
 	)

@@ -6,15 +6,23 @@
 
 @file:Suppress("UnstableApiUsage")
 
-rootProject.name = "Navic"
+import androidx.media3.buildlogic.includeMedia3
+
+rootProject.name = "Yabslushal"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
+	includeBuild("build-logic")
+	includeBuild("vendor/androidx-media/build-logic-settings")
 	repositories {
 		google()
 		mavenCentral()
 		gradlePluginPortal()
 	}
+}
+
+plugins {
+	id("gradlebuild.media3-settings-logic")
 }
 
 dependencyResolutionManagement {
@@ -38,5 +46,18 @@ dependencyResolutionManagement {
 	}
 }
 
-include(":app")
+include(
+	":app",
 
+	// Core
+	":core:common",
+	":core:database",
+	":core:designsystem",
+	":core:icons",
+	":core:model",
+	":core:preferences",
+	":core:server",
+	":core:widgets"
+)
+includeMedia3(file("vendor/androidx-media"))
+includeBuild("vendor/subsonic-kotlin")

@@ -47,11 +47,11 @@ import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.database.entity.DownloadEntity
 import zavorateam.yabslushal.database.entity.DownloadStatus
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainExplicitStatus
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.settings.ExplicitContentPlayback
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
@@ -60,14 +60,15 @@ import zavorateam.yabslushal.ui.component.common.SmallRatingRow
 import zavorateam.yabslushal.ui.component.common.SwipeToDismissBox
 import zavorateam.yabslushal.ui.component.common.Waveform
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Heart
-import zavorateam.yabslushal.ui.icons.outlined.Check
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.Lock
-import zavorateam.yabslushal.ui.icons.outlined.Offline
-import zavorateam.yabslushal.ui.icons.outlined.Queue
-import zavorateam.yabslushal.ui.icons.outlined.QueuePlayNext
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.filled.Heart
+import zavorateam.yabslushal.icons.outlined.Check
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.Lock
+import zavorateam.yabslushal.icons.outlined.Offline
+import zavorateam.yabslushal.icons.outlined.Queue
+import zavorateam.yabslushal.icons.outlined.QueuePlayNext
 import zavorateam.yabslushal.ui.util.InlineExplicitIcon
 import zavorateam.yabslushal.ui.util.buildSongInfoString
 import zavorateam.yabslushal.util.toHoursMinutesSeconds
@@ -89,11 +90,13 @@ fun CollectionDetailScreenSongRow(
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 
-	val player = koinInject<MediaPlayer>()
-	val playerState by player.uiState.collectAsStateWithLifecycle()
+	val player = koinInject<PlayerRepository>()
+	val playbackIndicator by player.playbackIndicator(song.id)
+		.collectAsStateWithLifecycle(initialValue = false to false)
+	val isInQueue by player.queueContains(song.id).collectAsStateWithLifecycle(initialValue = false)
 
 	val isDownloaded = download?.status == DownloadStatus.DOWNLOADED
-	val isCurrentTrack = playerState.currentSong?.id == song.id
+	val isCurrentTrack = playbackIndicator.first
 	val isExplicit = song.explicitStatus == DomainExplicitStatus.Explicit
 		&& preferenceManager.explicitContentPlayback != ExplicitContentPlayback.Allowed
 	val maybeUnavailable = isOffline && !isDownloaded
@@ -109,14 +112,14 @@ fun CollectionDetailScreenSongRow(
 		gesturesEnabled = !isExplicit,
 		onDismiss = {
 			if (it == SwipeToDismissBoxValue.StartToEnd) {
-				if (!preferenceManager.shushQueueDuplicateDialog && playerState.queue.any { item -> item.id == song.id }) {
+				if (!preferenceManager.shushQueueDuplicateDialog && isInQueue) {
 					isPlayNextPending = false
 				} else {
 					onAddToQueue()
 				}
 			}
 			if (it == SwipeToDismissBoxValue.EndToStart) {
-				if (!preferenceManager.shushQueueDuplicateDialog && playerState.queue.any { item -> item.id == song.id }) {
+				if (!preferenceManager.shushQueueDuplicateDialog && isInQueue) {
 					isPlayNextPending = true
 				} else {
 					onPlayNext()
@@ -208,8 +211,9 @@ fun CollectionDetailScreenSongRow(
 							style = MaterialTheme.typography.bodySmall
 						)
 					}
-					if (song.userRating != null && song.userRating != 0) {
-						SmallRatingRow(rating = song.userRating)
+					val userRating = song.userRating
+					if (userRating != null && userRating != 0) {
+						SmallRatingRow(rating = userRating)
 					}
 				}
 			},
@@ -276,7 +280,7 @@ fun CollectionDetailScreenSongRow(
 					if (isCurrentTrack) {
 						Waveform(
 							modifier = Modifier.padding(end = 12.dp),
-							isPlaying = !playerState.isPaused
+							isPlaying = playbackIndicator.second
 						)
 					}
 					song.duration.toHoursMinutesSeconds().let {

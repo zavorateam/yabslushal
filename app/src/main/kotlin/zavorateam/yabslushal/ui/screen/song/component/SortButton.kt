@@ -16,8 +16,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.DomainSongListType
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Sort
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Sort
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.sheet.SortSheet
 import zavorateam.yabslushal.ui.util.label

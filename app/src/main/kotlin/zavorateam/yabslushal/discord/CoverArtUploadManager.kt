@@ -17,7 +17,7 @@ import zavorateam.yabslushal.discord.uploader.FreeImageHostUploader
 import zavorateam.yabslushal.discord.uploader.ImgBbUploader
 import zavorateam.yabslushal.discord.uploader.catbox.CatboxUploader
 import zavorateam.yabslushal.discord.uploader.catbox.LitterboxUploader
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.model.settings.CoverArtHost
 import zavorateam.yabslushal.util.Logger

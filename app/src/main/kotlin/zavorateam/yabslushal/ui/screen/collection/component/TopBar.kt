@@ -25,8 +25,8 @@ import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainAlbumInfo
 import zavorateam.yabslushal.domain.model.DomainSongCollection
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.MoreVert
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.MoreVert
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
 import zavorateam.yabslushal.ui.component.layout.TopBarButton
 import zavorateam.yabslushal.ui.component.sheet.CollectionSheet
@@ -39,6 +39,8 @@ fun CollectionDetailScreenTopBar(
 	albumInfo: DomainAlbumInfo?,
 	titleAlpha: Float,
 	onSetShareId: (shareId: String?) -> Unit,
+	onUploadCover: (() -> Unit)? = null,
+	onRemoveCover: (() -> Unit)? = null,
 	onPlayNext: () -> Unit,
 	onAddToQueue: () -> Unit,
 	rating: Int?,
@@ -77,6 +79,8 @@ fun CollectionDetailScreenTopBar(
 						collection = collection,
 						albumInfo = albumInfo,
 						onShare = { onSetShareId(collection.id) },
+						onUploadCover = onUploadCover,
+						onRemoveCover = onRemoveCover,
 						onPlayNext = onPlayNext,
 						onAddToQueue = onAddToQueue,
 						onAddAllToPlaylist = { playlistDialogShown = true },

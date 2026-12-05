@@ -7,6 +7,7 @@
 package zavorateam.yabslushal
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
@@ -16,9 +17,12 @@ import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.unveilIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -29,7 +33,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.Companion.detailPane
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.Companion.listPane
@@ -62,24 +68,26 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.NavDisplay.popTransitionSpec
 import androidx.navigation3.ui.NavDisplay.predictivePopTransitionSpec
 import androidx.navigation3.ui.NavDisplay.transitionSpec
+import androidx.navigationevent.NavigationEvent
 import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.koin.compose.koinInject
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.di.LocalSharedTransitionScope
 import zavorateam.yabslushal.di.LocalSizeClass
 import zavorateam.yabslushal.di.LocalSnackBarState
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
 import zavorateam.yabslushal.domain.manager.ui.BottomBarScrollManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.domain.model.settings.ExplicitContentPlayback
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.layout.SideBar
 import zavorateam.yabslushal.ui.component.sheet.ChangelogSheet
 import zavorateam.yabslushal.ui.component.snackbar.YabslushalSnackBar
@@ -117,8 +125,8 @@ import zavorateam.yabslushal.ui.screen.settings.SettingsDataStorageScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsDeveloperScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsDownloadQualityScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsEqualizerScreen
-import zavorateam.yabslushal.ui.screen.settings.SettingsLibraryLayoutScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsLogsScreen
+import zavorateam.yabslushal.ui.screen.settings.SettingsLibraryLayoutScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsNowPlayingScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsPlaybackScreen
 import zavorateam.yabslushal.ui.screen.settings.SettingsScreen
@@ -130,7 +138,6 @@ import zavorateam.yabslushal.ui.screen.song.SongDetailSheet
 import zavorateam.yabslushal.ui.screen.song.SongListScreen
 import zavorateam.yabslushal.ui.screen.starred.StarredScreen
 import zavorateam.yabslushal.ui.screen.stats.StatisticsScreen
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.ui.util.Material3Transitions
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -148,6 +155,7 @@ fun App() {
 	val density = LocalDensity.current
 	val activity = LocalActivity.current!!
 	val resources = LocalResources.current
+	val context = koinInject<Context>()
 
 	val sizeClass = calculateWindowSizeClass(activity)
 	val sessionManager = koinInject<SessionManager>()
@@ -187,9 +195,21 @@ fun App() {
 
 	LaunchedEffect(Unit) {
 		snackBarManager.events.collectLatest { event ->
-			snackBarState.showSnackbar(
-				resources.getString(event.resource, *event.args.toTypedArray())
+			val actionLabelRes = event.actionLabelRes
+			val actionLabel = actionLabelRes?.let { resources.getString(it) }
+			val duration = if (actionLabelRes != null) {
+				SnackbarDuration.Long
+			} else {
+				SnackbarDuration.Short
+			}
+			val result = snackBarState.showSnackbar(
+				message = resources.getString(event.resource, *event.args.toTypedArray()),
+				actionLabel = actionLabel,
+				duration = duration
 			)
+			if (result == SnackbarResult.ActionPerformed) {
+				event.onAction?.invoke(context)
+			}
 		}
 	}
 
@@ -216,7 +236,7 @@ fun App() {
 			LocalBottomBarScrollManager provides scrollManager,
 			LocalSizeClass provides sizeClass
 		) {
-			YabslushalTheme {
+			NavicTheme {
 				Row(modifier = Modifier.fillMaxSize()) {
 					if (sizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
 						&& Screen.Login !in backStack
@@ -279,15 +299,23 @@ fun App() {
 									density
 								)
 							},
-							predictivePopTransitionSpec = {
+							predictivePopTransitionSpec = { edge ->
 								if (preferenceManager.enablePredictiveBackAnimations) {
-									slideInHorizontally(
-										animationSpec = tween(300, easing = EaseOutQuart),
-										initialOffsetX = { -it }
-									) togetherWith slideOutHorizontally(
-										animationSpec = tween(300, easing = EaseOutQuart),
-										targetOffsetX = { it }
-									)
+									val mult = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
+									val enter = unveilIn()
+										.plus(scaleIn(initialScale = 0.25f))
+										.plus(
+											slideInHorizontally(
+											animationSpec = tween(500, easing = EaseOutQuart),
+											initialOffsetX = { (-it * 25) * mult }
+										))
+									val exit = scaleOut(targetScale = 0.9f)
+										.plus(
+											slideOutHorizontally(
+											animationSpec = tween(300, easing = EaseOutQuart),
+											targetOffsetX = { (it / 10) * mult }
+										))
+									enter togetherWith exit
 								} else {
 									ContentTransform(EnterTransition.None, ExitTransition.None)
 								}
@@ -370,7 +398,7 @@ private fun entryProvider(
 			NowPlayingScreen()
 		}
 		entry<Screen.Lyrics>(metadata = NowPlayingSceneStrategy.bottomSheet(isTransparent = true)) {
-			val player = koinInject<MediaPlayer>()
+			val player = koinInject<PlayerRepository>()
 			val playerState by player.uiState.collectAsStateWithLifecycle()
 			val song = playerState.currentSong
 			LyricsScreen(song)
@@ -382,7 +410,7 @@ private fun entryProvider(
 			PlaybackSpeedScreen()
 		}
 		entry<Screen.CollectionDetail>(metadata = detailPane("root")) { key ->
-			CollectionDetailScreen(key.collectionId, key.tab)
+			CollectionDetailScreen(key.collectionId)
 		}
 		entry<Screen.SongDetailScreen> { key ->
 			SongDetailScreen(

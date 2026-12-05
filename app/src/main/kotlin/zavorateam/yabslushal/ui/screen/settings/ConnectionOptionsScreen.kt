@@ -48,7 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.util.network.TlsOverrideManager

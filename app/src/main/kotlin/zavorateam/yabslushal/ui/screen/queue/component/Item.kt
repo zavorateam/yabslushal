@@ -34,10 +34,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.di.LocalNavStack
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.DomainExplicitStatus
-import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.settings.ExplicitContentPlayback
 import zavorateam.yabslushal.ui.component.common.CoverArt
 import zavorateam.yabslushal.ui.component.common.MarqueeText
@@ -45,18 +43,19 @@ import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.common.SwipeToDismissBox
 import zavorateam.yabslushal.ui.component.common.Waveform
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.DragHandle
-import zavorateam.yabslushal.ui.icons.outlined.Lock
-import zavorateam.yabslushal.ui.icons.outlined.Offline
+import zavorateam.yabslushal.ui.core.QueueSong
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.DragHandle
+import zavorateam.yabslushal.icons.outlined.Lock
+import zavorateam.yabslushal.icons.outlined.Offline
 import zavorateam.yabslushal.ui.util.buildSongInfoString
 
 @Composable
 fun QueueScreenItem(
 	index: Int,
 	count: Int,
-	song: DomainSong,
+	song: QueueSong,
 	isPlaying: Boolean,
 	isSelected: Boolean,
 	isDragging: Boolean,
@@ -84,8 +83,6 @@ fun QueueScreenItem(
 		count = count,
 		dismissDirection = dismissState.dismissDirection
 	)
-
-	val backStack = LocalNavStack.current
 
 	SwipeToDismissBox(
 		state = dismissState,

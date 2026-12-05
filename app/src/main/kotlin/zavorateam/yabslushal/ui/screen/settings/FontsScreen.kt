@@ -35,14 +35,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.designsystem.theme.googleSans
+import zavorateam.yabslushal.designsystem.theme.oneUiSans
 import zavorateam.yabslushal.domain.model.settings.FontOption
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItem
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Check
-import zavorateam.yabslushal.ui.theme.googleSans
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Check
+import zavorateam.yabslushal.util.PlatformSupport
 
 @Composable
 fun FontsScreen() {
@@ -88,13 +90,15 @@ private fun LazyListScope.inbuiltFonts(
 	onSelectFont: (FontOption) -> Unit,
 	selectedFont: FontOption
 ) {
+	val count = if (PlatformSupport.SUPPORTS_ONE_UI_SANS) 3 else 2
+
 	heading(R.string.title_fonts_inbuilt)
 	item {
 		FontRow(
 			fontName = "System",
 			fontFamily = FontFamily.Default,
 			index = 0,
-			count = 2,
+			count = count,
 			onClick = { onSelectFont(FontOption.System) },
 			selected = selectedFont == FontOption.System
 		)
@@ -104,11 +108,26 @@ private fun LazyListScope.inbuiltFonts(
 			fontName = "Google Sans",
 			fontFamily = googleSans(),
 			index = 1,
-			count = 2,
+			count = count,
 			onClick = { onSelectFont(FontOption.GoogleSans) },
 			selected = selectedFont == FontOption.GoogleSans
 		)
-		Spacer(Modifier.height(10.dp))
+		if (!PlatformSupport.SUPPORTS_ONE_UI_SANS) {
+			Spacer(Modifier.height(10.dp))
+		}
+	}
+	if (PlatformSupport.SUPPORTS_ONE_UI_SANS) {
+		item {
+			FontRow(
+				fontName = "One UI Sans",
+				fontFamily = oneUiSans(),
+				index = 2,
+				count = count,
+				onClick = { onSelectFont(FontOption.OneUISans) },
+				selected = selectedFont == FontOption.OneUISans
+			)
+			Spacer(Modifier.height(10.dp))
+		}
 	}
 }
 

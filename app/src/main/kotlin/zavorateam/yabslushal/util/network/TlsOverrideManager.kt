@@ -9,10 +9,16 @@ package zavorateam.yabslushal.util.network
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.Call
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.EventListener
 import java.net.IDN
+import java.io.IOException
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.util.Locale
+import java.util.WeakHashMap
 
 /**
  * Temporary trust-on-first-use exception for exactly one server hostname.
@@ -30,6 +36,10 @@ class TlsOverrideManager {
 	}
 
 	private val lock = Any()
+	internal val connectionPool = ConnectionPool()
+	private val dispatchers = WeakHashMap<Dispatcher, Unit>()
+	private val admittedCalls = mutableSetOf<Call>()
+	private var connectionInvalidationPending = false
 
 	private val _enabledHost = MutableStateFlow<String?>(null)
 	val enabledHost: StateFlow<String?> = _enabledHost.asStateFlow()
@@ -47,6 +57,7 @@ class TlsOverrideManager {
 			_certificateFingerprint.value = null
 			_certificateSubject.value = null
 			_enabledHost.value = normalizedHost
+			invalidateConnectionsLocked()
 		}
 	}
 
@@ -55,7 +66,54 @@ class TlsOverrideManager {
 			_enabledHost.value = null
 			_certificateFingerprint.value = null
 			_certificateSubject.value = null
+			invalidateConnectionsLocked()
 		}
+	}
+
+	/** Register every OkHttp dispatcher that can use this manager's shared pool. */
+	internal fun registerDispatcher(dispatcher: Dispatcher) {
+		synchronized(lock) {
+			dispatchers[dispatcher] = Unit
+		}
+	}
+
+	/** Reject requests until every call admitted under the previous TLS state has ended. */
+	@Throws(IOException::class)
+	internal fun checkConnectionState(call: Call) {
+		synchronized(lock) {
+			if (connectionInvalidationPending) {
+				throw IOException("TLS trust state changed; retry the request")
+			}
+			if (call.isCanceled()) throw IOException("Call was cancelled")
+			admittedCalls += call
+		}
+	}
+
+	internal fun hasPendingConnectionInvalidation(): Boolean = synchronized(lock) {
+		connectionInvalidationPending
+	}
+
+	internal fun connectionEventListener(): EventListener = object : EventListener() {
+		override fun callEnd(call: Call) = onCallFinished(call)
+		override fun callFailed(call: Call, ioe: IOException) = onCallFinished(call)
+	}
+
+	private fun onCallFinished(call: Call) {
+		synchronized(lock) {
+			admittedCalls -= call
+			if (connectionInvalidationPending) {
+				// An active HTTP/2 connection can survive cancellation of its streams.
+				// Evict again after each release so the last stream also closes its socket.
+				connectionPool.evictAll()
+				if (admittedCalls.isEmpty()) connectionInvalidationPending = false
+			}
+		}
+	}
+
+	private fun invalidateConnectionsLocked() {
+		connectionInvalidationPending = admittedCalls.isNotEmpty()
+		dispatchers.keys.toList().forEach(Dispatcher::cancelAll)
+		connectionPool.evictAll()
 	}
 
 	fun isEnabledFor(host: String?): Boolean {

@@ -38,23 +38,23 @@ import zavorateam.yabslushal.database.entity.DownloadStatus
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.manager.ui.SnackBarManager
 import zavorateam.yabslushal.domain.model.DomainSongCollection
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Play
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.Delete
-import zavorateam.yabslushal.ui.icons.outlined.Download
-import zavorateam.yabslushal.ui.icons.outlined.DownloadOff
-import zavorateam.yabslushal.ui.icons.outlined.Shuffle
-import zavorateam.yabslushal.ui.theme.defaultFont
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Play
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.Delete
+import zavorateam.yabslushal.icons.outlined.Download
+import zavorateam.yabslushal.icons.outlined.DownloadOff
+import zavorateam.yabslushal.icons.outlined.Shuffle
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 
 @Composable
 fun CollectionDetailScreenHeadingRowButtons(
 	collection: DomainSongCollection
 ) {
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val snackBarManager = koinInject<SnackBarManager>()
 	val downloadManager = koinInject<DownloadManager>()
 	val downloadDeletionHandler = rememberDownloadDeletionHandler()
@@ -77,7 +77,8 @@ fun CollectionDetailScreenHeadingRowButtons(
 		OutlinedButton(
 			modifier = Modifier.size(width = 52.dp, height = buttonHeight),
 			onClick = {
-				player.shufflePlay(collection)
+				player.setShuffle(true)
+				player.playNow(collection, collection.songs.indices.random())
 			},
 			shape = buttonShape,
 			contentPadding = PaddingValues(0.dp),
@@ -94,6 +95,7 @@ fun CollectionDetailScreenHeadingRowButtons(
 				.weight(1f)
 				.height(buttonHeight),
 			onClick = {
+				player.setShuffle(false)
 				player.playNow(collection)
 			},
 			shape = buttonShape,

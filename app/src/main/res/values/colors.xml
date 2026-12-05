@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<!-- Flat splash colour: the mark is drawn with no plate behind it. -->
-	<color name="splash_background">#FF1C1430</color>
+	<color name="splash_background">#FFFFFFFF</color>
+	<color name="splash_mark">#FF171717</color>
 </resources>

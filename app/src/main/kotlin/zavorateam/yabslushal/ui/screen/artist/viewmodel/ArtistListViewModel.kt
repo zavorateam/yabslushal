@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import zavorateam.yabslushal.database.dao.AlbumDao
 import zavorateam.yabslushal.database.dao.LetterCount
 import zavorateam.yabslushal.database.mapper.toDomainModel
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.manager.session.SessionState
 import zavorateam.yabslushal.domain.model.DomainArtist
@@ -26,7 +26,7 @@ import zavorateam.yabslushal.domain.model.DomainFilter
 import zavorateam.yabslushal.domain.model.toBitmask
 import zavorateam.yabslushal.domain.model.toDomainFilters
 import zavorateam.yabslushal.domain.repository.ArtistRepository
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.viewmodel.SelectableViewModel
 
 
@@ -88,18 +88,18 @@ class ArtistListViewModel(
 		}
 	}
 
-	fun addArtistAlbumsToQueue(player: MediaPlayer) {
+	fun addArtistAlbumsToQueue(player: PlayerRepository) {
 		val artist = selected ?: return
 		viewModelScope.launch {
 			val artistAlbums =
 				albumDao.getAlbumsByArtist(artist.id).firstOrNull() ?: emptyList()
 			artistAlbums.map { it.toDomainModel() }.forEach { album ->
-				player.addToQueue(album)
+				player.appendQueue(album)
 			}
 		}
 	}
 
-	fun playArtistAlbumsNext(player: MediaPlayer) {
+	fun playArtistAlbumsNext(player: PlayerRepository) {
 		val artist = selected ?: return
 		launch {
 			val artistAlbums =

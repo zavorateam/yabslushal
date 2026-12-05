@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.defaultFont
 import zavorateam.yabslushal.domain.model.DomainSongCollection
-import zavorateam.yabslushal.ui.theme.defaultFont
 
 @Composable
 fun CollectionDetailScreenFooterRow(

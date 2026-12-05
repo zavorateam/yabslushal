@@ -8,55 +8,25 @@ package zavorateam.yabslushal.playback.exoplayer
 
 import android.content.Intent
 import androidx.annotation.OptIn
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.playback.EqualizerManager
-import zavorateam.yabslushal.playback.exoplayer.impl.listeners.ScrobbleExoListener
 import zavorateam.yabslushal.domain.manager.runtime.NotificationIds
 import zavorateam.yabslushal.domain.manager.runtime.NotificationStringIds
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
-import zavorateam.yabslushal.domain.manager.session.connectivity.ReachabilityFlow
-import zavorateam.yabslushal.domain.manager.session.SessionManager
-import zavorateam.yabslushal.domain.manager.session.SyncManager
-import zavorateam.yabslushal.playback.exoplayer.impl.playback.ExoEqualizerManager
 
 @OptIn(UnstableApi::class)
-class ExoPlaybackService : MediaSessionService(), KoinComponent {
-	private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-
-	private val serviceScope = MainScope()
-
+class ExoPlaybackService : MediaLibraryService(), KoinComponent {
 	private val stateHolder: ExoStateHolder by inject()
-
-	private val reachability: ReachabilityFlow by inject()
-
-	private val syncManager: SyncManager by inject()
-	private val sessionManager: SessionManager by inject()
-	private val preferenceManager: PreferenceManager by inject()
-	private val equalizerManager: EqualizerManager by inject()
-
-	private lateinit var exoEqualizerManager: ExoEqualizerManager
-
-	private lateinit var scrobbleListener: ScrobbleExoListener
 
 	override fun onCreate() {
 		super.onCreate()
-		exoEqualizerManager = ExoEqualizerManager(
-			equalizerManager,
-			this
-		)
+		stateHolder.onSessionReleased = { session ->
+			if (session in sessions) removeSession(session)
+		}
 		stateHolder.initState()
 
 		val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
@@ -70,30 +40,11 @@ class ExoPlaybackService : MediaSessionService(), KoinComponent {
 			}
 
 		setMediaNotificationProvider(notificationProvider)
-
-		stateHolder.playerInstance.let { player ->
-			player as Player
-
-			scrobbleListener = ScrobbleExoListener(
-				player,
-				reachability,
-				syncManager,
-				sessionManager,
-				preferenceManager
-			)
-
-			player.addListener(exoEqualizerManager)
-
-			exoEqualizerManager.apply {
-				applyEqualizerMode(equalizerManager.config.value.mode)
-				scope.launch(Dispatchers.Main) {
-					equalizerManager.config.collect { updateConfig() }
-				}
-			}
-		}
 	}
 
-	override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession {
+	override fun onGetSession(
+		controllerInfo: MediaSession.ControllerInfo
+	): MediaLibrarySession {
 		return stateHolder.mediaSession
 	}
 
@@ -102,9 +53,6 @@ class ExoPlaybackService : MediaSessionService(), KoinComponent {
 	}
 
 	override fun onDestroy() {
-		exoEqualizerManager.releaseEqualizer()
-		scrobbleListener.release()
-		serviceScope.cancel()
 		stopForeground(STOP_FOREGROUND_REMOVE)
 		stateHolder.destroySession()
 		super.onDestroy()

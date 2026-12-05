@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.connectivity.ConnectivityManager
 import zavorateam.yabslushal.domain.manager.session.connectivity.NetworkStatus
 import zavorateam.yabslushal.util.TTLLruCache

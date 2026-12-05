@@ -7,7 +7,7 @@
 package zavorateam.yabslushal.ui.screen.settings.viewmodel
 
 import androidx.lifecycle.ViewModel
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.LibraryLayoutConfig
 import zavorateam.yabslushal.domain.model.settings.LibrarySection
 

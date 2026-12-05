@@ -8,7 +8,7 @@ package zavorateam.yabslushal.ui.screen.settings.viewmodel
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.CoverArtHost
 import zavorateam.yabslushal.domain.model.settings.CoverArtProvidersConfig
 

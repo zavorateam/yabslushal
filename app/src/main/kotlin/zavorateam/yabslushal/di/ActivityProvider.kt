@@ -29,7 +29,9 @@ class ActivityProvider(
 	override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 	override fun onActivityStarted(activity: Activity) {}
 	override fun onActivityStopped(activity: Activity) {
-		if (activity === activeActivity) tlsOverrideManager.clear()
+		if (activity === activeActivity && !activity.isChangingConfigurations) {
+			tlsOverrideManager.clear()
+		}
 	}
 
 	override fun onActivityResumed(activity: Activity) {
@@ -39,7 +41,6 @@ class ActivityProvider(
 	override fun onActivityDestroyed(activity: Activity) {
 		if (activity === activeActivity) {
 			activeActivity = null
-			tlsOverrideManager.clear()
 		}
 	}
 

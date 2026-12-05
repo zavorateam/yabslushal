@@ -39,16 +39,16 @@ import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.domain.model.DomainPlaylist
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.PlaylistAdd
+import zavorateam.yabslushal.icons.outlined.Refresh
 import zavorateam.yabslushal.ui.component.common.ErrorBox
 import zavorateam.yabslushal.ui.component.common.SegmentedListButton
 import zavorateam.yabslushal.ui.component.common.SegmentedListButtonDefaults
 import zavorateam.yabslushal.ui.component.dialog.FormDialog
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.PlaylistAdd
-import zavorateam.yabslushal.ui.icons.outlined.Refresh
 import zavorateam.yabslushal.ui.screen.playlist.viewmodel.PlaylistUpdateDialogViewModel
-import dev.zt64.subsonic.api.model.Playlist as ApiPlaylist
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -66,7 +66,7 @@ fun PlaylistUpdateDialog(
 
 	var createDialogShown by rememberSaveable { mutableStateOf(false) }
 
-	val list: @Composable (playlists: List<ApiPlaylist>) -> Unit = { playlists ->
+	val list: @Composable (playlists: List<DomainPlaylist>) -> Unit = { playlists ->
 		LazyColumn(
 			modifier = Modifier
 				.clip(MaterialTheme.shapes.largeIncreased)
@@ -83,7 +83,7 @@ fun PlaylistUpdateDialog(
 							},
 							role = Role.Checkbox
 						),
-					content = { Text(playlist.name) },
+					content = { Text(playlist.name.orEmpty()) },
 					leadingContent = {
 						Checkbox(
 							checked = isSelected,

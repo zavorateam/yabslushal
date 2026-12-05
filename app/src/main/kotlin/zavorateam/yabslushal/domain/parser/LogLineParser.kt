@@ -8,7 +8,7 @@ package zavorateam.yabslushal.domain.parser
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import zavorateam.yabslushal.ui.theme.warning
+import zavorateam.yabslushal.designsystem.theme.warning
 
 data class LogLine(
 	val id: Int,

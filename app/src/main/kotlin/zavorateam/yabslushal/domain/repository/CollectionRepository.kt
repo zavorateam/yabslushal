@@ -19,10 +19,10 @@ import zavorateam.yabslushal.database.mapper.toDomainModel
 import zavorateam.yabslushal.database.mapper.toEntity
 import zavorateam.yabslushal.domain.manager.session.SessionManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
+import zavorateam.yabslushal.domain.model.DomainAlbumInfo
 import zavorateam.yabslushal.domain.model.DomainPlaylist
 import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongCollection
-import dev.zt64.subsonic.api.model.AlbumInfo as ApiAlbumInfo
 
 class CollectionRepository(
 	private val albumDao: AlbumDao,
@@ -76,8 +76,8 @@ class CollectionRepository(
 		.getSongById(songId)
 		?.toDomainModel()
 
-	suspend fun getAlbumInfo(albumId: String): ApiAlbumInfo {
-		return sessionManager.api.getAlbumInfoID3(albumId)
+	suspend fun getAlbumInfo(albumId: String): DomainAlbumInfo {
+		return sessionManager.api.getAlbumInfo(albumId)
 	}
 
 	suspend fun removeSongFromPlaylist(playlistId: String, position: Int) {

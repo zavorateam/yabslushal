@@ -46,7 +46,7 @@ import org.koin.core.parameter.parametersOf
 import zavorateam.yabslushal.R
 import zavorateam.yabslushal.di.LocalBottomBarScrollManager
 import zavorateam.yabslushal.di.LocalSizeClass
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.manager.session.DownloadManager
 import zavorateam.yabslushal.domain.model.DomainAlbum
 import zavorateam.yabslushal.domain.model.DomainAlbumListType
@@ -56,21 +56,21 @@ import zavorateam.yabslushal.domain.model.DomainSong
 import zavorateam.yabslushal.domain.model.DomainSongCollection
 import zavorateam.yabslushal.domain.model.settings.BottomBarVisibilityMode
 import zavorateam.yabslushal.domain.model.settings.ListViewMode
-import zavorateam.yabslushal.playback.MediaPlayer
+import zavorateam.yabslushal.playback.PlayerRepository
 import zavorateam.yabslushal.ui.component.common.ContentUnavailable
 import zavorateam.yabslushal.ui.component.common.ErrorBox
 import zavorateam.yabslushal.ui.component.dialog.DeleteDownloadTarget
 import zavorateam.yabslushal.ui.component.dialog.QueueDuplicateDialog
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.dialog.rememberDownloadDeletionHandler
 import zavorateam.yabslushal.ui.component.layout.ArtGrid
 import zavorateam.yabslushal.ui.component.layout.RootBottomBar
 import zavorateam.yabslushal.ui.component.layout.artGridPlaceholder
 import zavorateam.yabslushal.ui.component.layout.horizontalSection
 import zavorateam.yabslushal.ui.core.UiState
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Close
-import zavorateam.yabslushal.ui.icons.outlined.History
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Close
+import zavorateam.yabslushal.icons.outlined.History
 import zavorateam.yabslushal.ui.navigation.PersistentViewModelStoreOwner
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.album.component.AlbumListScreenGridItem
@@ -125,7 +125,7 @@ fun SearchScreen(
 	val state by viewModel.searchState.collectAsStateWithLifecycle()
 	val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
 
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 
 	var selectedCategory by remember { mutableStateOf(SearchCategory.ALL) }
 	var songToQueue by remember { mutableStateOf<DomainSong?>(null) }
@@ -278,7 +278,6 @@ fun SearchScreen(
 									modifier = Modifier
 										.animateItem(fadeInSpec = null)
 										.width(150.dp),
-									tab = "search",
 									album = album,
 									selected = album == albumListSelection.data?.selected,
 									starred = albumListSelection.data?.selected?.starredAt != null,
@@ -291,7 +290,7 @@ fun SearchScreen(
 									onSetStarred = { albumListViewModel.starAlbum(it) },
 									onSetShareId = { },
 									onPlayNext = { player.playNext(album as DomainSongCollection) },
-									onAddToQueue = { player.addToQueue(album as DomainSongCollection) },
+									onAddToQueue = { player.appendQueue(album as DomainSongCollection) },
 									rating = albumListSelection.data?.selected?.userRating ?: 0,
 									onSetRating = { albumListViewModel.setRating(it) }
 								)
@@ -307,7 +306,6 @@ fun SearchScreen(
 									modifier = Modifier
 										.animateItem(fadeInSpec = null)
 										.width(150.dp),
-									tab = "search",
 									artist = artist,
 									selected = artist == artistListSelection.data?.selected,
 									selectedArtistAlbums = emptyList(),
@@ -379,7 +377,7 @@ fun SearchScreen(
 		onDismissRequest = { songToQueue = null }
 	)
 
-	ShareDialog(
+	ShareSheet(
 		id = shareId,
 		onDismissRequest = {
 			shareId = null

@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.filled.Star
-import zavorateam.yabslushal.ui.icons.outlined.Star
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.filled.Star
+import zavorateam.yabslushal.icons.outlined.Star
 
 @Composable
 fun RatingRow(

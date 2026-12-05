@@ -24,17 +24,17 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
+import zavorateam.yabslushal.designsystem.theme.NavicTheme
 import zavorateam.yabslushal.di.LocalNavStack
 import zavorateam.yabslushal.domain.model.DomainPlaylist
-import zavorateam.yabslushal.playback.MediaPlayer
-import zavorateam.yabslushal.ui.component.dialog.ShareDialog
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.MoreHoriz
+import zavorateam.yabslushal.playback.PlayerRepository
+import zavorateam.yabslushal.ui.component.dialog.ShareSheet
 import zavorateam.yabslushal.ui.component.sheet.SleepTimerSheet
 import zavorateam.yabslushal.ui.component.sheet.SongSheet
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.MoreHoriz
 import zavorateam.yabslushal.ui.navigation.Screen
 import zavorateam.yabslushal.ui.screen.playlist.dialog.PlaylistUpdateDialog
-import zavorateam.yabslushal.ui.theme.YabslushalTheme
 import zavorateam.yabslushal.ui.util.rememberColorSchemeFromCoverArt
 
 @Composable
@@ -43,7 +43,7 @@ fun NowPlayingMoreButton(
 	onSetSongRating: (Int) -> Unit
 ) {
 	val backStack = LocalNavStack.current
-	val player = koinInject<MediaPlayer>()
+	val player = koinInject<PlayerRepository>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 	val song = playerState.currentSong
 	var expanded by remember { mutableStateOf(false) }
@@ -67,15 +67,18 @@ fun NowPlayingMoreButton(
 	}
 
 	if (expanded && song != null) {
-		YabslushalTheme(colorScheme) {
+		NavicTheme(colorScheme) {
 			SongSheet(
 				onDismissRequest = { expanded = false },
 				song = song,
 				isPlaylist = playerState.currentCollection is DomainPlaylist,
+				onInstantMix = if (song.id.startsWith("radio_")) null else {
+					{ player.playInstantMix(song) }
+				},
 				onViewAlbum = dropUnlessResumed {
 					playerState.currentCollection?.let { collection ->
 						backStack.remove(Screen.NowPlaying)
-						backStack.add(Screen.CollectionDetail(collection.id, ""))
+						backStack.add(Screen.CollectionDetail(collection.id))
 					}
 				},
 				onViewArtist = dropUnlessResumed {
@@ -109,7 +112,7 @@ fun NowPlayingMoreButton(
 	}
 
 	if (sleepTimerSheetShown) {
-		YabslushalTheme(colorScheme) {
+		NavicTheme(colorScheme) {
 			SleepTimerSheet(
 				onDismissRequest = { sleepTimerSheetShown = false }
 			)
@@ -117,7 +120,7 @@ fun NowPlayingMoreButton(
 	}
 
 	if (playlistDialogShown && song != null) {
-		YabslushalTheme(colorScheme) {
+		NavicTheme(colorScheme) {
 			PlaylistUpdateDialog(
 				songIds = persistentListOf(song.id),
 				onDismissRequest = { playlistDialogShown = false }
@@ -125,8 +128,8 @@ fun NowPlayingMoreButton(
 		}
 	}
 
-	YabslushalTheme(colorScheme) {
-		ShareDialog(
+	NavicTheme(colorScheme) {
+		ShareSheet(
 			id = shareId,
 			onDismissRequest = { shareId = null }
 		)

@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toBitmap
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.AppIconVariant
 
 class AppIconManager(
@@ -24,7 +24,7 @@ class AppIconManager(
 	fun setVariant(newVariant: AppIconVariant) {
 		Toast.makeText(
 			context,
-			"App icon changed, closing app!!",
+			context.getString(R.string.notice_app_icon_changed),
 			Toast.LENGTH_SHORT
 		).show()
 		preferenceManager.appIconVariant = newVariant
@@ -44,12 +44,13 @@ class AppIconManager(
 		}
 	}
 
-	fun getIcon(variant: AppIconVariant): Any? {
+	fun getIcon(variant: AppIconVariant): Any {
 		val resources = context.resources
 
 		val iconRes = when (variant) {
 			AppIconVariant.Default -> R.mipmap.ic_launcher
 			AppIconVariant.Inverted -> R.mipmap.ic_launcher_inverted
+			AppIconVariant.Jam -> R.mipmap.ic_launcher_jam
 		}
 
 		val drawable = if (iconRes != 0) {

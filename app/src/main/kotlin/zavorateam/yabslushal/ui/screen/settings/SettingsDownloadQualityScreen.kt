@@ -34,17 +34,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.koin.compose.koinInject
 import zavorateam.yabslushal.R
-import zavorateam.yabslushal.domain.manager.runtime.PreferenceManager
 import zavorateam.yabslushal.domain.model.settings.StreamingQuality
 import zavorateam.yabslushal.domain.model.settings.description
+import zavorateam.yabslushal.icons.Icons
+import zavorateam.yabslushal.icons.outlined.Info
+import zavorateam.yabslushal.preferences.PreferenceManager
 import zavorateam.yabslushal.ui.component.common.SegmentedListItemDefaults
 import zavorateam.yabslushal.ui.component.layout.NestedTopBar
-import zavorateam.yabslushal.ui.icons.Icons
-import zavorateam.yabslushal.ui.icons.outlined.Info
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroup
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsGroupDefaults
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsRadioItem
 import zavorateam.yabslushal.ui.screen.settings.component.SettingsToggleItem
+import zavorateam.yabslushal.ui.util.label
 
 @Composable
 fun SettingsDownloadQualityScreen() {
@@ -84,8 +85,7 @@ fun SettingsDownloadQualityScreen() {
 						onCheckedChange = {
 							preferenceManager.isAdvancedDownloadTranscodingActive = it
 						},
-						content = { Text(stringResource(R.string.option_download_custom_quality)) },
-						shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 1)
+						content = { Text(stringResource(R.string.option_download_custom_quality)) }
 					)
 				}
 
@@ -124,7 +124,7 @@ private fun RadioButtons(
 		SettingsRadioItem(
 			selected = selected,
 			onClick = { onChangeValue(quality) },
-			content = { Text(stringResource(quality.displayName)) },
+			content = { Text(quality.label()) },
 			supportingContent = {
 				quality.description()?.let { description ->
 					AnimatedVisibility(visible = selected) {
