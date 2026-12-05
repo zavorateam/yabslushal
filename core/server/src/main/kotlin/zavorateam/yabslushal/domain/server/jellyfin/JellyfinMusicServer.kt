@@ -326,6 +326,8 @@ class JellyfinMusicServer(
 				offsetMillis = 0,
 				lines = lines
 			)
+		} catch (e: CancellationException) {
+			throw e
 		} catch (_: Exception) {
 			null
 		}
