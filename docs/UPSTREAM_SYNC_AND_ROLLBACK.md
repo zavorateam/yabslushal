@@ -12,12 +12,15 @@ The 221 commits are an upstream history delta, not 221 independent patches that 
 
 ## Daily upstream sync
 
-`.github/workflows/upstream-sync.yml` runs daily at 06:17 UTC and can also be started manually. It fetches `ssalggnikool/Navic:master`, merges it into `automation/upstream-sync`, and opens or updates one PR against `master`.
+`.github/workflows/upstream-sync.yml` runs daily at 06:17 UTC and can also be started manually. It fetches `ssalggnikool/Navic:master` and processes the backlog in two passes.
 
-- A clean merge produces a PR and dispatches the same Android CI workflow against that exact branch head.
-- A merge conflict stops the sync and creates or updates an issue listing the conflicting paths.
-- The sync uses merge commits so the upstream ancestry remains visible and the next sync can continue from the prior merge.
-- The workflow never pushes directly to `master`.
+1. It selects upstream-only, non-merge commits whose changed paths pass the risk filter, then cherry-picks them in upstream order into `automation/upstream-safe-sync`. The branch becomes a PR and receives an explicit Android CI run. A passing run enables auto-merge. If a safe batch is still open, later scheduled runs wait for it.
+2. After the safe batch merges, a later run processes the remaining history through `automation/upstream-sync`, using a real merge commit. Protected changes and commits that could not be cherry-pick cleanly stay in this PR for manual review.
+
+- A cherry-pick conflict is skipped in the safe batch and left for the full merge.
+- A full merge conflict stops the sync and creates or updates an issue listing the conflicting paths.
+- Patch-equivalent commits already represented in the fork are skipped.
+- The workflow never pushes directly to `master` and does not rewrite either history.
 
 ## Automatic merge policy
 
@@ -25,8 +28,10 @@ GitHub auto-merge is enabled. The `master` branch requires the `Android` status 
 
 After a successful Build workflow run, `.github/workflows/auto-merge.yml` checks the PR branch and exact head SHA. It enables merge-commit auto-merge only for:
 
-- `automation/upstream-sync` when every changed path passes the risk filter;
+- `automation/upstream-safe-sync` when every changed path passes the risk filter;
 - `automation/rollback-*` after the rollback branch's Android CI succeeds.
+
+The full `automation/upstream-sync` PR is always held for manual review because it contains the remaining protected or dependent changes.
 
 Upstream PRs remain manual-review items when they touch Gradle/build configuration, dependencies, Android manifests, GitHub workflows, vendor/native code, network/TLS, authentication, server adapters, playback, downloads, synchronization, Room/database/DAO code, or migrations. A passing CI is necessary but does not replace review for these paths.
 
