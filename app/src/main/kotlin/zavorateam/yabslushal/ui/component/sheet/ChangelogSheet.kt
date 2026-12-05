@@ -41,6 +41,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -106,6 +107,8 @@ class ChangelogViewModel(
 				if (remoteVersion > localVersion || "$remoteVersion".length != "$localVersion".length)
 					release
 				else null
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				Logger.e("ChangelogViewModel", "couldn't check for updates", e)
 				null
