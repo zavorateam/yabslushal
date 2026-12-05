@@ -22,6 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Retry failed CI once, then prepare a revert PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,14 +57,11 @@ jobs:
 
           failed_steps="$(gh run view "$RUN_ID" --repo "$REPOSITORY" --json jobs --jq '.jobs[] | select(.conclusion == "failure") | .steps[] | select(.conclusion == "failure") | .name')"
           if ! grep -Eq 'Android lint|Unit tests|Build debug APK|Build release' <<<"$failed_steps"; then
-            echo "Failure was outside the application verification/build steps; no automatic revert."
+            echo "Failure was outside application lint/tests/APK build; no automatic revert."
             printf '%s\n' "$failed_steps"
             exit 0
           fi
 
-          git init rollback-work
-          cd rollback-work
-          git remote add origin "https://github.com/$REPOSITORY.git"
           git fetch --no-tags origin master
           master_sha="$(git rev-parse FETCH_HEAD)"
           if [ "$master_sha" != "$FAILED_SHA" ]; then
