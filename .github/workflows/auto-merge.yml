@@ -51,7 +51,7 @@ jobs:
 
           if [[ "$CI_BRANCH" == "automation/upstream-sync" || "$CI_BRANCH" == "automation/upstream-safe-sync" ]]; then
             changed_files="$(gh api --paginate "repos/$REPOSITORY/pulls/$pr_number/files" --jq '.[].filename')"
-            risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
+            risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^build-logic/|^buildSrc/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|(^|/)network_security_config\.xml$|(^|/)(.*\.lockfile|gradle\.lockfile)$|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
 
             if grep -E "$risky_pattern" <<<"$changed_files"; then
               gh pr comment "$pr_number" --repo "$REPOSITORY" --body "Android CI passed, but this upstream sync touches protected high-risk paths. Auto-merge is withheld for manual review."
