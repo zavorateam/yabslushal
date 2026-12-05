@@ -60,10 +60,28 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug --stacktrace
+      - name: Build release
+        id: build_release
+        if: env.SIGNING_KEY_ALIAS != ''
+        env:
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_STORE_FILE: ${{ github.workspace }}/release.keystore
+        run: |
+          echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
+          ./gradlew --no-daemon --max-workers=2 :app:assembleRelease --stacktrace
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/
+          rm -f release.keystore
 
-      - name: Publish test and lint reports
+      - name: Build debug APK
+        run: |
+          ./gradlew --no-daemon --max-workers=2 :app:assembleDebug --stacktrace
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk out/
+
+      - name: Publish test, lint reports and APKs
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -71,7 +89,7 @@ jobs:
           path: |
             app/build/reports/lint-results-debug.html
             app/build/reports/tests/testDebugUnitTest/**
-            app/build/outputs/apk/debug/*.apk
+            out/*.apk
           if-no-files-found: warn
           compression-level: 0
 
