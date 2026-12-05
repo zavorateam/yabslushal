@@ -115,7 +115,10 @@ class DbRepository(
 			val canPrunePlaylistSnapshot = !isJellyfinServer()
 			val hasUnrefreshedCachedPlaylists =
 				playlists.isEmpty() && playlistDao.getAllPlaylistIds().isNotEmpty()
-			val playlistSnapshotComplete = canPrunePlaylistSnapshot && !hasUnrefreshedCachedPlaylists
+			val playlistSnapshotComplete =
+				canPrunePlaylistSnapshot &&
+				!hasUnrefreshedCachedPlaylists &&
+				canPruneRemoteSnapshot(playlists.map { it.playlistId })
 
 			val validAlbumIds = mutableSetOf<String>()
 			val validSongIds = mutableSetOf<String>()
