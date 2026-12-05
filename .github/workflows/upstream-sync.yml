@@ -156,7 +156,7 @@ jobs:
 
           git push origin "HEAD:refs/heads/$full_branch"
           upstream_count="$(git rev-list --count origin/master..upstream/master)"
-          pr_number="$(gh pr create --repo "$GITHUB_REPOSITORY" \
+          gh pr create --repo "$GITHUB_REPOSITORY" \
             --head "$full_branch" \
             --base master \
             --title "chore: sync remaining Navic upstream changes ($upstream_count commits)" \
@@ -169,7 +169,8 @@ jobs:
 
           Upstream: `ssalggnikool/Navic:master`
           EOF
-          )" --json number --jq '.number')"
+          )"
+          pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$full_branch" --base master --state open --json number --jq '.[0].number // empty')"
 
           gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$full_branch"
           echo "Dispatched Android CI for manual-review upstream PR #$pr_number."
