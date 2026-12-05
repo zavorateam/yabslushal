@@ -2,29 +2,13 @@ name: Build
 
 on:
   push:
-    paths:
-      - app/**
-      - gradle/**
-      - vendor/**
-      - build.gradle.kts
-      - settings.gradle.kts
-      - gradle.properties
-      - .github/workflows/build.yml
-      - "!**/strings.xml"
-    tags:
-      - 'v*'
-    branches:
-      - '*'
+    branches: ['**']
+    tags: ['v*']
   pull_request:
-    paths:
-      - app/**
-      - gradle/**
-      - vendor/**
-      - build.gradle.kts
-      - settings.gradle.kts
-      - .github/workflows/build.yml
-      - "!**/strings.xml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -34,31 +18,28 @@ jobs:
   build-android:
     name: Android
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: 'recursive'
+          submodules: recursive
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v4
 
       - name: Setup JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      # The runner image ships a complete SDK; only the platform build needs to be added.
-      # setup-android is deliberately not used: it installs the legacy "tools" package,
-      # which Google removed from the repository, and the action fails without it.
       - name: Install required SDK components
         run: |
           SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
-          yes | "$SDKMANAGER" --licenses > /dev/null
-          # compileSdk 37.0 is published under a versioned package name: "android-37" does not
-          # exist, only "android-37.0", matching compileSdkMinor in libs.versions.toml.
+          yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --install "platforms;android-37.0" "platform-tools"
 
-      # debug.keystore is gitignored, and the debug build type signs with it by name, so the
-      # standard Android debug keystore is generated when the checkout does not contain one.
       - name: Provide debug keystore
         run: |
           if [ ! -f debug.keystore ]; then
@@ -73,53 +54,31 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Android lint
+        run: ./gradlew --no-daemon --max-workers=2 :app:lintDebug --stacktrace
 
-      - name: Publish test report
+      - name: Unit tests
+        run: ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest --stacktrace
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug --stacktrace
+
+      - name: Publish test and lint reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest
-          if-no-files-found: ignore
-
-      # A release build needs signing material. On forks, or before the secrets are set, the
-      # step is skipped and the debug build below still produces an installable APK.
-      - name: Build release
-        id: build_release
-        if: env.SIGNING_KEY_ALIAS != ''
-        env:
-          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          SIGNING_STORE_FILE: ${{ github.workspace }}/release.keystore
-        run: |
-          echo "${{ secrets.KEYSTORE }}" | base64 -d > release.keystore
-          ./gradlew :app:assembleRelease --stacktrace
-          mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/ 2>/dev/null || true
-          rm -f release.keystore
-
-      - name: Build debug
-        if: steps.build_release.outcome != 'success'
-        run: |
-          ./gradlew :app:assembleDebug --stacktrace
-          mkdir -p out
-          cp app/build/outputs/apk/debug/*.apk out/ 2>/dev/null || true
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: yabslushal-android
-          path: out/*.apk
+          name: android-verification-${{ github.sha }}
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
           compression-level: 0
-          if-no-files-found: ignore
 
   create-release:
     name: Create GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [ build-android ]
+    needs: [build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -127,7 +86,7 @@ jobs:
       - name: Download Artifacts
         uses: actions/download-artifact@v4
 
-      - name: Create Release
+      - name: Create draft release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -135,8 +94,8 @@ jobs:
           shopt -s nullglob globstar
           files=(**/*.apk)
           if (( ${#files[@]} == 0 )); then
-            echo "No APK produced, skipping release"
-            exit 0
+            echo "No APK produced; refusing to create an empty release." >&2
+            exit 1
           fi
           gh release create "$GITHUB_REF_NAME" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
