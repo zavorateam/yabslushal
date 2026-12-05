@@ -110,6 +110,7 @@ jobs:
           Upstream: `ssalggnikool/Navic:master`
           EOF
           )"
+              pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$safe_branch" --base master --state open --json number --jq '.[0].number // empty')"
             fi
             gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$safe_branch"
             echo "Dispatched Android CI for safe upstream PR #$pr_number."
