@@ -1,0 +1,116 @@
+name: Auto-rollback failed master CI
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: auto-rollback-master
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Retry failed CI once, then prepare a revert PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          FAILED_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          run_attempt="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID" --jq '.run_attempt')"
+          if [ "$run_attempt" -lt 2 ]; then
+            echo "Retrying failed CI once before considering a rollback."
+            gh run rerun "$RUN_ID" --failed --repo "$REPOSITORY"
+            if gh run watch "$RUN_ID" --exit-status --repo "$REPOSITORY"; then
+              echo "The retry passed; no rollback is needed."
+              exit 0
+            fi
+          fi
+
+          run_state="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")"
+          conclusion="$(jq -r '.conclusion' <<<"$run_state")"
+          run_attempt="$(jq -r '.run_attempt' <<<"$run_state")"
+          if [ "$conclusion" != "failure" ] || [ "$run_attempt" -lt 2 ]; then
+            echo "The retry state is not a confirmed second failure; no rollback."
+            exit 0
+          fi
+
+          failed_steps="$(gh run view "$RUN_ID" --repo "$REPOSITORY" --json jobs --jq '.jobs[] | select(.conclusion == "failure") | .steps[] | select(.conclusion == "failure") | .name')"
+          if ! grep -Eq 'Android lint|Unit tests|Build debug APK|Build release' <<<"$failed_steps"; then
+            echo "Failure was outside the application verification/build steps; no automatic revert."
+            printf '%s\n' "$failed_steps"
+            exit 0
+          fi
+
+          git init rollback-work
+          cd rollback-work
+          git remote add origin "https://github.com/$REPOSITORY.git"
+          git fetch --no-tags origin master
+          master_sha="$(git rev-parse FETCH_HEAD)"
+          if [ "$master_sha" != "$FAILED_SHA" ]; then
+            echo "master advanced after the failing run; automatic revert would be ambiguous."
+            exit 0
+          fi
+
+          short_sha="${FAILED_SHA:0:8}"
+          rollback_branch="automation/rollback-$short_sha"
+          if git ls-remote --exit-code origin "refs/heads/$rollback_branch" >/dev/null 2>&1; then
+            echo "Rollback branch $rollback_branch already exists; inspect its PR."
+            exit 0
+          fi
+
+          git checkout -b "$rollback_branch" "$master_sha"
+          parent_count="$(git rev-list --parents -n 1 "$FAILED_SHA" | awk '{print NF - 1}')"
+          if [ "$parent_count" -gt 1 ]; then
+            if ! git revert --no-edit -m 1 "$FAILED_SHA"; then
+              conflicts="$(git diff --name-only --diff-filter=U || true)"
+              git revert --abort || true
+              gh issue create --repo "$REPOSITORY" \
+                --title "Automatic rollback needs manual conflict resolution" \
+                --body "$(printf 'CI failed twice for %s, but reverting the merge commit conflicted.\n\nConflicting paths:\n%s' "$FAILED_SHA" "$conflicts")"
+              exit 1
+            fi
+          else
+            if ! git revert --no-edit "$FAILED_SHA"; then
+              conflicts="$(git diff --name-only --diff-filter=U || true)"
+              git revert --abort || true
+              gh issue create --repo "$REPOSITORY" \
+                --title "Automatic rollback needs manual conflict resolution" \
+                --body "$(printf 'CI failed twice for %s, but reverting the commit conflicted.\n\nConflicting paths:\n%s' "$FAILED_SHA" "$conflicts")"
+              exit 1
+            fi
+          fi
+
+          git push origin "HEAD:refs/heads/$rollback_branch"
+          gh pr create --repo "$REPOSITORY" \
+            --head "$rollback_branch" \
+            --base master \
+            --title "revert: rollback CI failure $short_sha" \
+            --body "$(cat <<EOF
+          ## Automatic rollback
+
+          The master CI run for `$FAILED_SHA` failed twice in an application lint, unit-test, or APK build step.
+
+          This PR reverts that exact master commit. The required Android CI must pass on this revert before GitHub auto-merge can complete it.
+
+          Failed CI run: https://github.com/$REPOSITORY/actions/runs/$RUN_ID
+          EOF
+          )"
+
+          gh workflow run build.yml --repo "$REPOSITORY" --ref "$rollback_branch"
+          echo "Opened and dispatched CI for $rollback_branch."
