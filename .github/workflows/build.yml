@@ -65,8 +65,8 @@ jobs:
           name: yabslushal-debug-${{ github.sha }}
           path: |
             app/build/outputs/apk/default/debug/*.apk
-            app/build/reports/lint-results-debug.html
-            app/build/reports/tests/testDebugUnitTest/**
+            app/build/reports/lint-results-*.html
+            app/build/reports/tests/**
           if-no-files-found: warn
           compression-level: 0
 
@@ -105,7 +105,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run release checks and build both APK variants
-        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintDefaultRelease :app:testDebugUnitTest :app:assembleDefaultRelease :app:assembleDebug --stacktrace
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx4g -Xms512m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process :app:lintDefaultRelease :app:testDefaultDebugUnitTest :app:assembleDefaultRelease :app:assembleDefaultDebug --stacktrace
 
       - name: Verify APKs and prepare release assets
         shell: bash
@@ -115,7 +115,7 @@ jobs:
           test -n "$APKSIGNER"
           mkdir -p dist
           cp app/build/outputs/apk/default/release/*.apk dist/yabslushal-unsigned-release.apk
-          cp app/build/outputs/apk/debug/*.apk dist/yabslushal-debug-preview.apk
+          cp app/build/outputs/apk/default/debug/*.apk dist/yabslushal-debug-preview.apk
 
           "$APKSIGNER" verify --verbose dist/yabslushal-debug-preview.apk
           if "$APKSIGNER" verify dist/yabslushal-unsigned-release.apk; then
