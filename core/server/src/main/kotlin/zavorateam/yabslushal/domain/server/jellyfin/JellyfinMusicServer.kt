@@ -6,6 +6,7 @@
 
 package zavorateam.yabslushal.domain.server.jellyfin
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.api.client.ApiClient
@@ -186,13 +187,13 @@ class JellyfinMusicServer(
 		val artistUuid = id.toUuid()
 		val artist = libraryApi.getItem(userId = userId, itemId = artistUuid).content
 		val musicBrainzId = artist.providerIds?.entries?.find { it.key.equals("MusicBrainzArtist", ignoreCase = true) }?.value
-		val similar = runCatching {
+		val similar = tryOrNull {
 			libraryApi.getSimilarArtists(
 				itemId = artistUuid,
 				userId = userId,
 				limit = 5
 			).content.items.map { it.toDomainArtist() }
-		}.getOrDefault(emptyList())
+		} ?: emptyList()
 
 		return DomainArtistInfo(
 			biography = artist.overview,
@@ -253,22 +254,20 @@ class JellyfinMusicServer(
 	override suspend fun getPlaylist(id: String): DomainPlaylist {
 		val playlistUuid = id.toUuid()
 		val playlistDto = libraryApi.getItem(userId = userId, itemId = playlistUuid).content
-		val songsResult = runCatching {
+		val songsResult = tryOrNull {
 			playlistApi.getPlaylistItems(
 				playlistId = playlistUuid,
 				userId = userId,
 				limit = 10000,
 				fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
 			).content
-		}.getOrElse {
-			libraryApi.getItems(
-				userId = userId,
-				parentId = playlistUuid,
-				includeItemTypes = listOf(BaseItemKind.AUDIO),
-				limit = 10000,
-				fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
-			).content
-		}
+		} ?: libraryApi.getItems(
+			userId = userId,
+			parentId = playlistUuid,
+			includeItemTypes = listOf(BaseItemKind.AUDIO),
+			limit = 10000,
+			fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
+		).content
 
 		val songs = songsResult.items.map { it.toDomainSong() }
 		return playlistDto.toDomainPlaylist(songs)
@@ -276,21 +275,19 @@ class JellyfinMusicServer(
 
 	override suspend fun getSimilarSongs(id: String, count: Int): List<DomainSong> {
 		val uuid = id.toUuid()
-		val result = runCatching {
+		val result = tryOrNull {
 			instantMixApi.getInstantMixFromSong(
 				itemId = uuid,
 				userId = userId,
 				limit = count,
 				fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
 			).content
-		}.getOrElse {
-			instantMixApi.getInstantMixFromItem(
-				itemId = uuid,
-				userId = userId,
-				limit = count,
-				fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
-			).content
-		}
+		} ?: instantMixApi.getInstantMixFromItem(
+			itemId = uuid,
+			userId = userId,
+			limit = count,
+			fields = listOf(ItemFields.MEDIA_STREAMS, ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
+		).content
 		return result.items.map { it.toDomainSong() }
 	}
 
@@ -444,7 +441,7 @@ class JellyfinMusicServer(
 		val playlistUuid = id.toUuid()
 
 		if (name != null || comment != null) {
-			runCatching {
+			tryOrNull {
 				val currentItem = libraryApi.getItem(userId = userId, itemId = playlistUuid).content
 				itemUpdateApi.updateItem(
 					itemId = playlistUuid,
@@ -465,7 +462,7 @@ class JellyfinMusicServer(
 		}
 
 		if (songIndicesToRemove.isNotEmpty()) {
-			runCatching {
+			tryOrNull {
 				val currentItems = playlistApi.getPlaylistItems(
 					playlistId = playlistUuid,
 					userId = userId,
@@ -488,7 +485,7 @@ class JellyfinMusicServer(
 
 	override suspend fun deletePlaylist(id: String) {
 		if (id.startsWith("local_")) return
-		runCatching {
+		tryOrNull {
 			libraryApi.deleteItem(itemId = id.toUuid())
 		}
 	}
@@ -534,6 +531,8 @@ class JellyfinMusicServer(
 		try {
 			imageApi.getItemImage(playlistId.toUuid(), ImageType.PRIMARY)
 			return true
+		} catch (e: CancellationException) {
+			throw e
 		} catch (_: Exception) {
 			return false
 		}
@@ -550,6 +549,14 @@ class JellyfinMusicServer(
 	override suspend fun removePlaylistCover(id: String) {
 		imageApi.deleteItemImage(id.toUuid(), ImageType.PRIMARY)
 	}
+}
+
+private suspend fun <T> tryOrNull(block: suspend () -> T): T? = try {
+	block()
+} catch (e: CancellationException) {
+	throw e
+} catch (_: Exception) {
+	null
 }
 
 private fun String.toUuid(): UUID {
