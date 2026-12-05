@@ -17,9 +17,9 @@ concurrency:
 
 jobs:
   sync:
-    name: Prepare Navic sync PR
+    name: Prepare safe batch or full sync PR
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout fork
         uses: actions/checkout@v4
@@ -31,27 +31,105 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Merge upstream and open or update PR
+      - name: Prepare upstream update
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
 
-          readonly sync_branch="automation/upstream-sync"
+          readonly safe_branch="automation/upstream-safe-sync"
+          readonly full_branch="automation/upstream-sync"
+          readonly risky_pattern='(^|/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|gradle-wrapper\.properties|\.gitmodules)$|^gradle/|^vendor/|^\.github/workflows/|(^|/)AndroidManifest\.xml$|(^|/)(database|dao|db|migration|migrations|network|security|auth|playback|player|download|sync|server)/|(^|/)(DbRepository|.*Dao|.*Migration|TlsOverrideManager|HostScopedTrustManager|KtorUtils)\.kt$|(^|/)schemas/|\.(c|cc|cpp|h|hpp|so|a)$|(^|/)(CMakeLists\.txt|Android\.mk)$'
+
           git remote add upstream https://github.com/ssalggnikool/Navic.git
           git fetch --prune origin master
           git fetch --prune upstream master
 
-          if git ls-remote --exit-code origin "refs/heads/$sync_branch" >/dev/null 2>&1; then
-            git fetch origin "$sync_branch"
-            git checkout -B "$sync_branch" FETCH_HEAD
-          else
-            git checkout -B "$sync_branch" origin/master
+          open_safe_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$safe_branch" --base master --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open_safe_pr" ]; then
+            echo "Safe upstream PR #$open_safe_pr is awaiting CI or merge; leaving it unchanged."
+            exit 0
           fi
 
+          if git ls-remote --exit-code origin "refs/heads/$safe_branch" >/dev/null 2>&1; then
+            echo "A previous safe-sync branch exists without an open PR; manual inspection is required."
+            exit 1
+          fi
+
+          git checkout -B "$safe_branch" origin/master
+          new_patch_commits="$(git cherry origin/master upstream/master | awk '$1 == "+" {print $2}')"
+          safe_count=0
+          protected_count=0
+          conflict_count=0
+
+          while IFS= read -r commit; do
+            [ -n "$commit" ] || continue
+            if ! grep -qx "$commit" <<<"$new_patch_commits"; then
+              continue
+            fi
+
+            paths="$(git diff-tree --no-commit-id --name-only -r "$commit")"
+            if grep -Eq "$risky_pattern" <<<"$paths"; then
+              protected_count=$((protected_count + 1))
+              continue
+            fi
+
+            if git cherry-pick --no-edit "$commit"; then
+              safe_count=$((safe_count + 1))
+            else
+              git cherry-pick --abort || true
+              conflict_count=$((conflict_count + 1))
+            fi
+          done < <(git rev-list --reverse --no-merges origin/master..upstream/master)
+
+          echo "Safe commits applied: $safe_count"
+          echo "Commits held for protected paths: $protected_count"
+          echo "Safe commits that did not cherry-pick cleanly: $conflict_count"
+
+          if [ "$safe_count" -gt 0 ]; then
+            git push origin "HEAD:refs/heads/$safe_branch"
+            pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$safe_branch" --base master --state open --json number --jq '.[0].number // empty')"
+            if [ -z "$pr_number" ]; then
+              gh pr create --repo "$GITHUB_REPOSITORY" \
+                --head "$safe_branch" \
+                --base master \
+                --title "chore: apply safe Navic upstream commits ($safe_count)" \
+                --body "$(cat <<EOF
+          ## Summary
+
+          Apply $safe_count upstream commits whose changed paths passed the conservative risk filter. Commits are cherry-picked in upstream order. Commits touching protected paths and commits that do not cherry-pick cleanly are held for the full sync PR.
+
+          ## Safety gates
+
+          - Android CI is required on every pull request.
+          - GitHub auto-merge is enabled only after CI passes and the changed-file risk filter passes again.
+          - The next scheduled run handles the remaining upstream history through a separate merge PR.
+          - This PR does not publish an application release.
+
+          Upstream: `ssalggnikool/Navic:master`
+          EOF
+          )"
+            fi
+            gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$safe_branch"
+            echo "Dispatched Android CI for safe upstream PR #$pr_number."
+            exit 0
+          fi
+
+          open_full_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$full_branch" --base master --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open_full_pr" ]; then
+            echo "Full upstream PR #$open_full_pr is awaiting manual review."
+            exit 0
+          fi
+
+          if git ls-remote --exit-code origin "refs/heads/$full_branch" >/dev/null 2>&1; then
+            echo "A previous full-sync branch exists without an open PR; manual inspection is required."
+            exit 1
+          fi
+
+          git checkout -B "$full_branch" origin/master
           if git merge-base --is-ancestor upstream/master HEAD; then
-            echo "The sync branch already contains the current upstream master."
+            echo "Fork already contains upstream master."
             exit 0
           fi
 
@@ -70,31 +148,28 @@ jobs:
             exit 1
           fi
 
-          git push origin "HEAD:refs/heads/$sync_branch"
-
-          pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$sync_branch" --base master --state open --json number --jq '.[0].number // empty')"
-          if [ -z "$pr_number" ]; then
-            upstream_count="$(git rev-list --count origin/master..upstream/master)"
-            gh pr create --repo "$GITHUB_REPOSITORY" \
-              --head "$sync_branch" \
-              --base master \
-              --title "chore: sync Navic upstream ($upstream_count commits)" \
-              --body "$(cat <<'EOF'
-          ## Summary
-
-          Merge the latest `ssalggnikool/Navic:master` into the Yabslushal fork through a reviewable pull request.
-
-          ## Safety gates
-
-          - The Android CI workflow runs for every pull request and is required by branch protection.
-          - A separate workflow may enable GitHub auto-merge only after CI succeeds and the changed paths pass the risk filter.
-          - Changes to build configuration, dependencies, networking, TLS, authentication, playback, downloads, synchronization, Room/database code, native/vendor code, manifests, or workflows remain open for manual review.
-          - Merge conflicts stop this workflow and create or update an issue.
-
-          This PR preserves upstream merge history. It does not publish an application release.
-          EOF
-          )"
+          if git diff --quiet origin/master...HEAD; then
+            echo "Upstream history is not yet an ancestor, but its file tree is already represented locally."
+            echo "No content PR is needed; preserve the ancestry difference for maintainer review."
+            exit 0
           fi
 
-          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$sync_branch"
-          echo "Dispatched Android CI for $sync_branch (PR #$pr_number)."
+          git push origin "HEAD:refs/heads/$full_branch"
+          upstream_count="$(git rev-list --count origin/master..upstream/master)"
+          pr_number="$(gh pr create --repo "$GITHUB_REPOSITORY" \
+            --head "$full_branch" \
+            --base master \
+            --title "chore: sync remaining Navic upstream changes ($upstream_count commits)" \
+            --body "$(cat <<'EOF'
+          ## Summary
+
+          Merge the remaining Navic upstream history into Yabslushal after the independently safe commit batch has been applied.
+
+          This PR contains protected paths, changes that could not be cherry-picked cleanly, or commits whose dependencies require the full upstream merge. It is intentionally held for manual review even if Android CI passes.
+
+          Upstream: `ssalggnikool/Navic:master`
+          EOF
+          )" --json number --jq '.number')"
+
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$full_branch"
+          echo "Dispatched Android CI for manual-review upstream PR #$pr_number."
