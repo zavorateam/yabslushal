@@ -95,21 +95,7 @@ jobs:
                 --head "$safe_branch" \
                 --base master \
                 --title "chore: apply safe Navic upstream commits ($safe_count)" \
-                --body "$(cat <<EOF
-          ## Summary
-
-          Apply $safe_count upstream commits whose changed paths passed the conservative risk filter. Commits are cherry-picked in upstream order. Commits touching protected paths and commits that do not cherry-pick cleanly are held for the full sync PR.
-
-          ## Safety gates
-
-          - Android CI is required on every pull request.
-          - GitHub auto-merge is enabled only after CI passes and the changed-file risk filter passes again.
-          - The next scheduled run handles the remaining upstream history through a separate merge PR.
-          - This PR does not publish an application release.
-
-          Upstream: `ssalggnikool/Navic:master`
-          EOF
-          )"
+                --body "$(printf '## Summary\n\nApply %s upstream commits whose changed paths passed the conservative risk filter. Commits are cherry-picked in upstream order. Commits touching protected paths and commits that do not cherry-pick cleanly are held for the full sync PR.\n\n## Safety gates\n\n- Android CI is required on every pull request.\n- GitHub auto-merge is enabled only after CI passes and the changed-file risk filter passes again.\n- The next scheduled run handles the remaining upstream history through a separate merge PR.\n- This PR does not publish an application release.\n\nUpstream: %s' "$safe_count" "ssalggnikool/Navic:master")"
               pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$safe_branch" --base master --state open --json number --jq '.[0].number // empty')"
             fi
             gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$safe_branch"
